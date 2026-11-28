@@ -38,8 +38,8 @@ git config user.email "love-bot@users.noreply.github.com"
 claude plugin marketplace add thdtr/love >/dev/null
 claude plugin install love@love >/dev/null
 deny='{"permissions":{"deny":["Bash(gh pr merge *)","Bash(git push --force*)","Bash(git push -f*)"]}}'
-claude -p "/build #$ISSUE" --dangerously-skip-permissions --settings "$deny" </dev/null
+claude -p "/love:build #$ISSUE" --dangerously-skip-permissions --settings "$deny" </dev/null
 labels="$(gh issue view "$ISSUE" -R "$REPO" --json labels -q '[.labels[].name] | join(",")')"
 [[ ",$labels," == *",needs-decision,"* ]] && exit 0
-claude -p "/ship" --dangerously-skip-permissions --settings "$deny" </dev/null
+claude -p "/love:wrap" --dangerously-skip-permissions --settings "$deny" </dev/null
 INNER

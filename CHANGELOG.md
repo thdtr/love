@@ -2,6 +2,21 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.2.0 - 2026-11-28
+
+### Changed
+
+- `/ship` is now `/wrap`, since Claude Code has its own `/ship`. Same steps as before. Typing `/ship` now runs Claude Code's command, which doesn't fold the spec.
+- The bot runs `/love:build` and `/love:wrap`, so a built-in command with the same name can't take their place.
+- UI checks use the `run` skill instead of `/verify`, which Claude can't start on its own.
+- `/wrap` on a `fix/` branch fixes the findings `/code-review` marks Important.
+- The secret scan and the main branch guard block the commit when they crash or time out, instead of letting it through.
+- love needs Claude Code 2.1.323 or newer.
+
+### Upgrading
+
+Files that `/kickoff` already copied into a project don't update on their own. In `.love/bot/run.sh`, change `"/build #$ISSUE"` to `"/love:build #$ISSUE"` and `"/ship"` to `"/love:wrap"`. In `.claude/rules/ui.md`, change `` `/verify` `` to `` the `run` skill ``.
+
 ## 0.1.1 - 2026-11-21
 
 ### Fixed

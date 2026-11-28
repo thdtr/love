@@ -43,7 +43,7 @@ A vague answer on data, permissions or what the user sees gets a second, concret
 
 ### Variants
 
-When a decision is about taste (layout, interaction, API shape, wording) and a throwaway prototype takes minutes, offer to show 2 or 3 variants before deciding. If the user accepts, start one general-purpose subagent per variant, in parallel, each with `isolation: worktree`, a one-paragraph brief of its direction, and the instruction to build the smallest working prototype, run `/verify` on it if it has UI, and reply with the worktree path, how to run it and a screenshot path. Show the results side by side, ask which one wins, record the choice in Decisions and remove the worktrees.
+When a decision is about taste (layout, interaction, API shape, wording) and a throwaway prototype takes minutes, offer to show 2 or 3 variants before deciding. If the user accepts, start one general-purpose subagent per variant, in parallel, each with `isolation: worktree`, a one-paragraph brief of its direction, and the instruction to build the smallest working prototype, check it with the `run` skill if it has UI, and reply with the worktree path, how to run it and a screenshot path. Show the results side by side, ask which one wins, record the choice in Decisions and remove the worktrees.
 
 ## 3. Write `docs/specs/<slug>.md`
 

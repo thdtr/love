@@ -25,7 +25,7 @@ Copy into Decisions any answer the issue comments hold that the spec doesn't hav
 
 1. Write or adjust the test for the slice's behavior and watch it fail for the right reason.
 2. Write the least code that makes it pass, following `AGENTS.md`. The quick gate runs by itself before each commit and at the end of each turn. Fix what it reports.
-3. Run the slice's Verify command. For a slice with UI, also check it in the running app with `/verify`.
+3. Run the slice's Verify command. For a slice with UI, also check it in the running app with the `run` skill.
 4. Check the slice's box and commit `feat(<slug>): <observable effect>` without asking.
 
 An unexpected bug on the way gets the `fix` skill (root cause before the fix), then you return to the slice.
@@ -46,4 +46,4 @@ With every slice checked
 2. Delegate to the `reviewer` subagent with the spec path and the base branch (the remote's default, or `main`). When the diff touches auth, payments, permissions or a migration, or changes more than 800 lines of code, also run the `code-review` skill with `high`, in parallel.
 3. Fix every blocker with the `fix` skill. Skip findings that don't affect correctness or the spec.
 4. Check the Done when items you verified. Add a `## Review` section to the spec with `<short HEAD sha>, no blockers` and the suggestions you didn't apply, one line each with the reason. Commit.
-5. Next step is `/ship`. Under `LOVE_BOT=1`, stop here, since the bot runs `/ship` next.
+5. Next step is `/wrap`. Under `LOVE_BOT=1`, stop here, since the bot runs `/love:wrap` next.

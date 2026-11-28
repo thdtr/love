@@ -8,7 +8,7 @@ Each card is a GitHub issue. Exactly one of these labels says where it is.
 |---|---|---|
 | `needs-decision` | A question waits for the user. The question is the issue's last comment. | `/spec` with no argument, after the user answers |
 | `ready` | The spec is approved and committed on the branch named in the issue's `Branch:` line. | `/build` or `/bot` |
-| `building` | Someone or a bot is building it. | `/ship` when the PR opens |
+| `building` | Someone or a bot is building it. | `/wrap` when the PR opens |
 | `review` | The PR is open. | The merge closes the issue |
 
 ## When an item can go to a bot

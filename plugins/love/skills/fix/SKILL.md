@@ -16,7 +16,7 @@ Target: $ARGUMENTS
 
 ## 1. Bug, root cause before any edit
 
-1. Reproduce it with a test that fails with the symptom, or with the command that shows it. In a project without tests, reproduce it through the command or the running app (`/verify`) and write a test that pins the current behavior when you can. Without a reproduction, don't fix anything. Say what's missing to reproduce it.
+1. Reproduce it with a test that fails with the symptom, or with the command that shows it. In a project without tests, reproduce it through the command or the running app (the `run` skill) and write a test that pins the current behavior when you can. Without a reproduction, don't fix anything. Say what's missing to reproduce it.
 2. Find it by reading the code along the symptom's path. Use Explore for a broad search.
 3. State the cause in 1 to 3 lines, with `file:line` and why it produces the symptom. Then fix it, unless the fix touches Do not touch in `AGENTS.md` or changes a public contract. In that case ask with AskUserQuestion first.
 4. Fix the cause, not the symptom. No silenced errors, `as any`, `@ts-ignore`, skipped tests or loosened assertions.
@@ -30,4 +30,4 @@ Make the edit and run whatever check exists (test, build, running app).
 
 ## 3. Commit
 
-`fix: <effect>` or `chore: <effect>`, without asking. When it came from an issue, end the subject with `(#<n>)`. Outside a feature in progress, the next step is `/ship`.
+`fix: <effect>` or `chore: <effect>`, without asking. When it came from an issue, end the subject with `(#<n>)`. Outside a feature in progress, the next step is `/wrap`.
