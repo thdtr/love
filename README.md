@@ -47,7 +47,7 @@ Joining a project that already uses love? Run `/kickoff` too. It only sets up yo
 | `/spec` | Alone, shows your inbox. With a description or `#42`, interviews you and writes the spec |
 | `/build` | Builds the spec slice by slice, each with a test and a commit, then reviews it |
 | `/fix` | Finds the root cause of a bug before touching the code. Also takes small changes |
-| `/ship` | Opens the pull request and waits for CI. Merges only when you say so |
+| `/wrap` | Opens the pull request and waits for CI. Merges only when you say so |
 | `/bot` | Sends ready issues to bots |
 
 ## A feature from start to finish
@@ -66,7 +66,7 @@ Claude reads the code, tells you what it understood and asks only what matters, 
 Each slice gets a test that fails first, then the code, a check in the running app when there's UI, and a commit. Claude makes small decisions on its own and writes them down, and asks you first about anything involving data, permissions or money. At the end an independent reviewer compares the result with the spec.
 
 ```text
-> /ship
+> /wrap
 ```
 
 The pull request opens with what you need to look at on top, meaning the decisions Claude made alone, the 3 to 5 places worth your attention and the proof that it works. You merge when you're happy with it.
@@ -121,7 +121,7 @@ When a check fails, the commit doesn't happen and Claude fixes the cause. The ch
 | `AGENTS.md` | How to work in this project, in up to 60 lines |
 | `CLAUDE.md` | Loads `AGENTS.md` |
 | `docs/PROJECT.md` | Product, business rules and architecture, in up to 80 lines |
-| `docs/specs/` | The spec of each feature in progress. It's folded into `PROJECT.md` and deleted on ship |
+| `docs/specs/` | The spec of each feature in progress. It's folded into `PROJECT.md` and deleted by `/wrap` |
 | `scripts/gate.sh` | The checks, quick and full |
 | `scripts/format.sh` | The formatter for each file type |
 | `.claude/settings.json` | Permissions and the plugin setup |

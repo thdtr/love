@@ -20,13 +20,15 @@
             "type": "command",
             "if": "Bash(git commit *)",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/secrets.sh\"",
-            "timeout": 60
+            "timeout": 60,
+            "onFailure": "block"
           },
           {
             "type": "command",
             "if": "Bash(git commit *)",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/main-guard.sh\"",
-            "timeout": 30
+            "timeout": 30,
+            "onFailure": "block"
           },
           {
             "type": "command",

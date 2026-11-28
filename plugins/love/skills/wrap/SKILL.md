@@ -1,11 +1,11 @@
 ---
-name: ship
+name: wrap
 description: Wraps up the current branch. Folds the spec into docs/PROJECT.md, opens the pull request with a review guide, waits for CI and merges only after the user says so.
 disable-model-invocation: true
 argument-hint: "[prod] to deploy to production after the merge"
 ---
 
-# ship
+# wrap
 
 Under `LOVE_BOT=1`, never merge and never deploy. Stop once the PR is open.
 
@@ -13,7 +13,7 @@ Under `LOVE_BOT=1`, never merge and never deploy. Stop once the PR is open.
 
 - The current branch isn't the default branch. Commit anything left.
 - On a `feat/` branch, every slice is checked and the spec's Review section names a sha with no code commits after it. Otherwise run step 4 of the `build` skill and come back.
-- On a `fix/` branch, run the `code-review` skill with `low` and fix the blockers.
+- On a `fix/` branch, run the `code-review` skill with `low` and fix the Important findings.
 - When the diff touches auth, sessions, permissions, payments, webhooks or uploads and there's an `origin` remote, also run the `security-review` skill and fix what's real.
 - Run `scripts/gate.sh --all` unless it already passed on this HEAD in this session.
 
@@ -45,7 +45,7 @@ With a remote
    - 3 to 5 file:line places where judgment matters most
 
    ## Evidence
-   - gate result line, eval result line, /verify screenshots if any
+   - gate result line, eval result line, screenshots from the `run` skill if any
 
    Closes #<n>
    ```

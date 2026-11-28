@@ -47,7 +47,7 @@ Vai entrar num projeto que já usa o love? Rode `/kickoff` também. Ele só conf
 | `/spec` | Sozinho, mostra sua caixa de entrada. Com uma descrição ou `#42`, faz a entrevista e escreve a spec |
 | `/build` | Implementa a spec fatia por fatia, cada uma com teste e commit, e revisa no final |
 | `/fix` | Acha a causa do bug antes de mexer no código. Também serve para mudanças pequenas |
-| `/ship` | Abre o pull request e espera o CI. Só faz o merge quando você mandar |
+| `/wrap` | Abre o pull request e espera o CI. Só faz o merge quando você mandar |
 | `/bot` | Manda issues prontas para os bots |
 
 ## Uma feature do começo ao fim
@@ -66,7 +66,7 @@ O Claude lê o código, conta o que entendeu e pergunta só o que importa, já c
 Cada fatia ganha um teste que falha primeiro, depois o código, uma conferida no app rodando quando tem interface, e um commit. As decisões pequenas o Claude toma sozinho e anota. Quando envolve dados, permissões ou dinheiro, ele pergunta antes. No final, um revisor independente compara o resultado com a spec.
 
 ```text
-> /ship
+> /wrap
 ```
 
 O pull request abre com o que você precisa olhar logo no topo, ou seja, as decisões que o Claude tomou sozinho, os 3 a 5 pontos que merecem sua atenção e a prova de que funciona. Você faz o merge quando estiver satisfeito.
@@ -121,7 +121,7 @@ Se alguma verificação falha, o commit não acontece e o Claude corrige a causa
 | `AGENTS.md` | Como trabalhar neste projeto, em até 60 linhas |
 | `CLAUDE.md` | Carrega o `AGENTS.md` |
 | `docs/PROJECT.md` | Produto, regras de negócio e arquitetura, em até 80 linhas |
-| `docs/specs/` | A spec de cada feature em andamento. No ship, ela vira parte do `PROJECT.md` e é apagada |
+| `docs/specs/` | A spec de cada feature em andamento. No `/wrap`, ela vira parte do `PROJECT.md` e é apagada |
 | `scripts/gate.sh` | As verificações, rápida e completa |
 | `scripts/format.sh` | O formatador de cada tipo de arquivo |
 | `.claude/settings.json` | Permissões e a configuração do plugin |
