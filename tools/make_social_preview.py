@@ -50,10 +50,7 @@ def skills_window(draw, left, top, right, bottom):
         draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=color)
 
     font = ImageFont.truetype(str(ROOT / "tools" / "fonts" / "SourceCodePro-Regular.otf"), 25)
-    x, y, row = left + 44, top + 70, 42
-    draw.text((x, y), "$ ", font=font, fill=ACCENT)
-    draw.text((x + font.getlength("$ "), y), "tree love/skills", font=font, fill=INK)
-    y += row
+    x, y, row = left + 44, top + 91, 42
     draw.text((x, y), "love/skills/", font=font, fill=INK)
     for i, name in enumerate(skills):
         y += row

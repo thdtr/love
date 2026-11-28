@@ -56,8 +56,8 @@ def draw(theme_name):
     lines = entries()
 
     text_width = max(font.getlength(p + n) for p, n, _ in lines)
-    width = int(pad_x * 2 + max(text_width, font.getlength("$ tree love")) + 40 * s)
-    height = int(pad_top + row * (len(lines) + 2) + pad_bottom)
+    width = int(pad_x * 2 + text_width + 40 * s)
+    height = int(pad_top + row * (len(lines) + 1) + pad_bottom)
 
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(image)
@@ -67,9 +67,6 @@ def draw(theme_name):
         d.ellipse([cx - 6 * s, cy - 6 * s, cx + 6 * s, cy + 6 * s], fill=color)
 
     x, y = pad_x, pad_top
-    d.text((x, y), "$ ", font=font, fill=CORAL)
-    d.text((x + font.getlength("$ "), y), "tree love", font=font, fill=theme["ink"])
-    y += row
     d.text((x, y), "love/", font=font, fill=theme["ink"])
     y += row
     for prefix, name, is_skill in lines:
