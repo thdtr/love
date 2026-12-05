@@ -13,8 +13,9 @@ Fill `scripts/gate.sh` with one line per stack as `name|directory|extensions|qui
 | Python, ruff, pytest | `py` | `uv run ruff check $LOVE_CHANGED && uv run pytest -q -x --testmon` | `uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest -q` | `uv run ruff format` |
 | Dart, Flutter | `dart` | `dart analyze --fatal-infos $LOVE_CHANGED` | `dart analyze --fatal-infos && flutter test` | `dart format` |
 | PHP, Pint, PHPStan, Pest | `php` | `vendor/bin/phpstan analyse --no-progress $LOVE_CHANGED && vendor/bin/pest --dirty` | `vendor/bin/pint --test && vendor/bin/phpstan analyse --no-progress && vendor/bin/pest` | `vendor/bin/pint` |
+| C#, .NET | `cs,csproj,props,targets` | `dotnet build -warnaserror -v q -nologo && dotnet test --no-build -v q --filter "Category!=Slow"` | `dotnet format --verify-no-changes -v q && dotnet build -warnaserror -v q -nologo && dotnet test --no-build -v q` | `dotnet format whitespace --folder --include` |
 
-Go caches the tests of packages that didn't change, so `go test ./...` stays quick. Without `pytest-testmon`, `pytest -q -x` runs the whole suite.
+Go caches the tests of packages that didn't change, so `go test ./...` stays quick. Without `pytest-testmon`, `pytest -q -x` runs the whole suite. .NET has no related-test selection, so the quick check skips tests marked `[Trait("Category", "Slow")]` (database containers, end-to-end, load), and the full check runs them. The `--filter` syntax is VSTest's; under Microsoft.Testing.Platform, use the test framework's trait filter instead.
 
 ## Package manager safety
 
@@ -25,6 +26,7 @@ Go caches the tests of packages that didn't change, so `go test ./...` stays qui
 | Bun | Dependency install scripts only run for packages in `trustedDependencies`. Keep that list short. |
 | uv | CI runs `uv sync --locked`. |
 | Composer | List allowed plugins in `config.allow-plugins` and nothing else. |
+| NuGet | `<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>` in `Directory.Build.props`, commit `packages.lock.json`, and CI runs `dotnet restore --locked-mode`. |
 
 ## Ask rules
 
@@ -34,6 +36,7 @@ Add to `permissions.ask` in `.claude/settings.json` the commands this stack uses
 |---|---|
 | Prisma | `Bash(*prisma migrate deploy*)`, `Bash(*prisma migrate reset*)`, `Bash(*prisma db push*)` |
 | Drizzle | `Bash(*drizzle-kit push*)`, `Bash(*drizzle-kit migrate*)` |
+| EF Core | `Bash(*dotnet ef database update*)`, `Bash(*dotnet ef database drop*)`, `Bash(*dotnet ef migrations remove*)` |
 | Vercel | `Bash(*vercel *)` |
 | Fly | `Bash(*fly deploy*)` |
 | SSH deploy | `Bash(ssh *)`, `Bash(scp *)` |
@@ -47,5 +50,6 @@ Add to `permissions.ask` in `.claude/settings.json` the commands this stack uses
 | uv | `astral-sh/setup-uv@v7`, `uv sync --locked` |
 | Flutter | `subosito/flutter-action@v2` with `channel: stable` and `cache: true`, `flutter pub get` |
 | PHP | `shivammathur/setup-php@v2`, `composer install --no-interaction` |
+| .NET | `actions/setup-dotnet@v6` with `global-json-file: global.json`, `dotnet restore --locked-mode` |
 
-The dependency audit for the weekly job is `pnpm audit --prod --audit-level=high`, `govulncheck ./...`, `uvx pip-audit` or `composer audit`.
+The dependency audit for the weekly job is `pnpm audit --prod --audit-level=high`, `govulncheck ./...`, `uvx pip-audit`, `composer audit` or `dotnet restore -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=high -warnaserror`.

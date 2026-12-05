@@ -2,6 +2,12 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.2.1 - 2026-12-05
+
+### Added
+
+- `/kickoff` knows the C#/.NET stack: gate and format commands, NuGet lock file, EF Core ask rules, CI setup and the weekly dependency audit. The quick check skips tests marked `[Trait("Category", "Slow")]`.
+
 ## 0.2.0 - 2026-11-28
 
 ### Changed
