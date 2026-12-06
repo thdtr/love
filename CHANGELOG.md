@@ -2,6 +2,21 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.3.0 - 2026-12-06
+
+### Added
+
+- In C# test files, a commit that removes or changes lines of an existing test, deletes a test file, or adds an xUnit skip (`Skip =`, `Explicit = true`, `Assert.Skip`, `WithSkip`) is blocked unless its message has a `Test-change: <why>` line. New tests and new cases in existing test files pass. Conditional skips (`SkipWhen`, `SkipUnless`) aren't blocked. The reviewer checks each reason against the spec.
+- Each slice commit from `/build`, and each `/fix` commit with a reproduction test, has a `Red: <command> → <failure line>` line showing the test failed first. The reviewer flags slice commits without one.
+
+### Changed
+
+- `/build` doesn't bend a test that turns out wrong. It changes it only when the spec says otherwise and records why in Decisions.
+
+### Upgrading
+
+Files that `/kickoff` already copied into a project don't update on their own. In `.claude/rules/tests.md`, replace the last rule with the one in the new template. The test guard needs nothing.
+
 ## 0.2.2 - 2026-12-06
 
 ### Fixed

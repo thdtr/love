@@ -160,6 +160,125 @@ LOVE_GATE="$code_gate" run main-guard.sh "$(payload PreToolUse Finished. false '
 if [[ $code == 0 ]]; then pass "finishing a squash merge on main passes"; else fail "finishing a squash merge on main passes" "code=$code err=$err"; fi
 rm -f "$repo/.git/SQUASH_MSG"
 
+# test-guard.sh
+
+new_repo
+mkdir -p "$repo/src/Shop" "$repo/tests/Shop.Tests"
+printf 'public static class Price { public static int Of(int x) => x; }\n' >"$repo/src/Shop/Price.cs"
+cat >"$repo/tests/Shop.Tests/PriceTests.cs" <<'CS'
+public sealed class PriceTests
+{
+    [Fact]
+    public void Keeps_the_price()
+    {
+        Assert.Equal(1, Price.Of(1));
+        Assert.Equal(2, Price.Of(2));
+    }
+}
+CS
+printf 'public sealed class OldTests { [Fact] public void Works() => Assert.True(true); }\n' >"$repo/tests/Shop.Tests/OldTests.cs"
+git -C "$repo" add -A && git -C "$repo" commit -qm seed
+tests_file="$repo/tests/Shop.Tests/PriceTests.cs"
+
+guard() { LOVE_GATE=true run test-guard.sh "$(payload PreToolUse Finished. false "$1")"; }
+reset_repo() { git -C "$repo" reset -q --hard && git -C "$repo" clean -qfd; }
+
+sed -i '/Price.Of(2)/d' "$tests_file"
+git -C "$repo" add -A
+guard 'git commit -m "feat: x"'
+if [[ $code == 2 && "$err" == *"PriceTests.cs: 1 line(s) removed or changed"* && "$err" == *"Test-change:"* ]]; then pass "a removed assert blocks the commit"; else fail "a removed assert blocks the commit" "code=$code err=$err"; fi
+
+guard "git commit -m \"\$(cat <<'EOF'
+feat: x
+
+Test-change: Of(2) is no longer supported, see the spec
+EOF
+)\""
+if [[ $code == 0 ]]; then pass "a Test-change line lets it through"; else fail "a Test-change line lets it through" "code=$code err=$err"; fi
+
+printf 'Test-change: renamed\n' >"$repo/msg.txt"
+guard 'git commit -F msg.txt'
+if [[ $code == 0 ]]; then pass "a Test-change line in a -F file lets it through"; else fail "a Test-change line in a -F file lets it through" "code=$code err=$err"; fi
+
+guard 'git commit -m "Test-change: "'
+if [[ $code == 2 ]]; then pass "an empty Test-change line doesn't count"; else fail "an empty Test-change line doesn't count" "code=$code"; fi
+
+reset_repo
+sed -i 's/^}$/    [Fact]\n    public void Keeps_zero() => Assert.Equal(0, Price.Of(0));\n}/' "$tests_file"
+printf 'public static class Tax { public static int Of(int x) => x; }\n' >"$repo/src/Shop/Tax.cs"
+git -C "$repo" add -A
+guard 'git commit -m "feat: b"'
+if [[ $code == 0 ]]; then pass "new tests in an existing file pass"; else fail "new tests in an existing file pass" "code=$code err=$err"; fi
+
+for marker in '[Fact(Skip = "flaky")]' '[Theory(Explicit = true)]' 'Assert.Skip("later");' 'new TheoryDataRow<int>(1).WithSkip("later");'; do
+  reset_repo
+  printf 'public sealed class NewTests\n{\n    %s\n    public void A() { }\n}\n' "$marker" >"$repo/tests/Shop.Tests/NewTests.cs"
+  git -C "$repo" add -A
+  guard 'git commit -m x'
+  if [[ $code == 2 && "$err" == *"NewTests.cs: skip added"* ]]; then pass "$marker blocks the commit"; else fail "$marker blocks the commit" "code=$code err=$err"; fi
+done
+
+reset_repo
+cat >"$repo/tests/Shop.Tests/EnvTests.cs" <<'CS'
+public sealed class EnvTests
+{
+    [Fact]
+    public void Needs_the_font()
+    {
+        Assert.SkipWhen(font is null, "needs git lfs pull");
+        Assert.SkipUnless(OnPath("godot"), "needs Godot");
+        Assert.Equal([1, 2], items.Skip(1).Take(2));
+        Assert.True(Skip == count);
+    }
+}
+CS
+git -C "$repo" add -A
+guard 'git commit -m x'
+if [[ $code == 0 ]]; then pass "conditional skips and LINQ Skip pass"; else fail "conditional skips and LINQ Skip pass" "code=$code err=$err"; fi
+
+reset_repo
+git -C "$repo" rm -q tests/Shop.Tests/OldTests.cs
+guard 'git commit -m x'
+if [[ $code == 2 && "$err" == *"OldTests.cs: deleted"* ]]; then pass "a deleted test file blocks the commit"; else fail "a deleted test file blocks the commit" "code=$code err=$err"; fi
+
+reset_repo
+printf 'public static class Price { public static int Of(int x) => x + 0; }\n' >"$repo/src/Shop/Price.cs"
+git -C "$repo" add -A
+guard 'git commit -m x'
+if [[ $code == 0 ]]; then pass "code changes alone pass"; else fail "code changes alone pass" "code=$code err=$err"; fi
+
+reset_repo
+printf '{"version": 1}\n' >"$repo/tests/Shop.Tests/packages.lock.json"
+git -C "$repo" add -A && git -C "$repo" commit -qm lock
+printf '{"version": 2}\n' >"$repo/tests/Shop.Tests/packages.lock.json"
+git -C "$repo" add -A
+guard 'git commit -m x'
+if [[ $code == 0 ]]; then pass "files in tests/ that aren't C# pass"; else fail "files in tests/ that aren't C# pass" "code=$code err=$err"; fi
+
+reset_repo
+sed -i 's/^        Assert.Equal(1/\tAssert.Equal(1/' "$tests_file"
+git -C "$repo" add -A
+guard 'git commit -m x'
+if [[ $code == 0 ]]; then pass "whitespace changes in a test pass"; else fail "whitespace changes in a test pass" "code=$code err=$err"; fi
+
+reset_repo
+sed -i 's/Assert.Equal(2, Price.Of(2))/Assert.Equal(3, Price.Of(2))/' "$tests_file"
+guard 'git commit -am x'
+if [[ $code == 2 ]]; then pass "git commit -a sees an unstaged expected value change"; else fail "git commit -a sees an unstaged expected value change" "code=$code err=$err"; fi
+
+guard 'git commit -m x'
+if [[ $code == 0 ]]; then pass "without -a only staged changes count"; else fail "without -a only staged changes count" "code=$code err=$err"; fi
+
+git -C "$repo" add -A && git -C "$repo" commit -qm "change" -m "Test-change: x"
+guard 'git commit --amend --no-edit'
+if [[ $code == 0 ]]; then pass "amending a commit that has a Test-change line passes"; else fail "amending a commit that has a Test-change line passes" "code=$code err=$err"; fi
+
+run test-guard.sh "$(payload PreToolUse Finished. false 'git commit -am x')"
+if [[ $code == 0 && -z "$err" ]]; then pass "without LOVE_GATE the test guard does nothing"; else fail "without LOVE_GATE the test guard does nothing" "code=$code err=$err"; fi
+
+guard 'git status'
+if [[ $code == 0 ]]; then pass "the test guard skips commands that aren't a commit"; else fail "the test guard skips commands that aren't a commit" "code=$code err=$err"; fi
+
 # merge-guard.sh
 
 fake_gh() { # exit code, output

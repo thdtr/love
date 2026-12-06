@@ -108,7 +108,7 @@ Now `/bot` sends the oldest ready issue and `/bot 3` sends up to three. At most 
 | When | What happens |
 |---|---|
 | After each edit | The file gets formatted |
-| Before each commit | Types, lint and the tests for what changed run, gitleaks looks for secrets, and code can't be committed straight to main |
+| Before each commit | Types, lint and the tests for what changed run, gitleaks looks for secrets, code can't be committed straight to main, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line saying why |
 | At the end of each turn | The same check runs on what wasn't committed |
 | Before a merge | The merge is blocked while CI is running or red |
 

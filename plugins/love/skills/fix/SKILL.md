@@ -30,4 +30,4 @@ Make the edit and run whatever check exists (test, build, running app).
 
 ## 3. Commit
 
-`fix: <effect>` or `chore: <effect>`, without asking. When it came from an issue, end the subject with `(#<n>)`. Outside a feature in progress, the next step is `/wrap`.
+`fix: <effect>` or `chore: <effect>`, without asking. When it came from an issue, end the subject with `(#<n>)`. With a reproduction test, the body has `Red: <command> → <failure line>`. Outside a feature in progress, the next step is `/wrap`.

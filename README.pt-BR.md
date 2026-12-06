@@ -108,7 +108,7 @@ Pronto. `/bot` manda a issue pronta mais antiga e `/bot 3` manda até três. No 
 | Quando | O que acontece |
 |---|---|
 | Depois de cada edição | O arquivo é formatado |
-| Antes de cada commit | Rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, e código não entra direto na main |
+| Antes de cada commit | Rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` com o motivo |
 | No fim de cada resposta | A mesma verificação roda no que ficou sem commit |
 | Antes do merge | O merge fica bloqueado enquanto o CI está rodando ou vermelho |
 

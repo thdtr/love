@@ -23,10 +23,10 @@ Copy into Decisions any answer the issue comments hold that the spec doesn't hav
 
 ## 2. Each unchecked slice, in order
 
-1. Write or adjust the test for the slice's behavior and watch it fail for the right reason.
-2. Write the least code that makes it pass, following `AGENTS.md`. The quick gate runs by itself before each commit and at the end of each turn. Fix what it reports.
+1. Write or adjust the test for the slice's behavior and watch it fail for the right reason. Keep the command and the failure line.
+2. Write the least code that makes it pass, following `AGENTS.md`. The quick gate runs by itself before each commit and at the end of each turn. Fix what it reports. If the test turns out wrong, don't bend it to pass. Change it only when the spec says otherwise and record why in Decisions. When the spec doesn't settle it, go to step 3.
 3. Run the slice's Verify command. For a slice with UI, also check it in the running app with the `run` skill.
-4. Check the slice's box and commit `feat(<slug>): <observable effect>` without asking.
+4. Check the slice's box and commit `feat(<slug>): <observable effect>` without asking. The body has `Red: <command> → <failure line>` and, for each test that existed before and changed, `Test-change: <why>`.
 
 An unexpected bug on the way gets the `fix` skill (root cause before the fix), then you return to the slice.
 
