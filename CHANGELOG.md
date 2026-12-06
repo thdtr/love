@@ -2,6 +2,21 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.2.2 - 2026-12-06
+
+### Fixed
+
+- The bot no longer loses its work. Under `claude -p`, ask rules are refused even with `--dangerously-skip-permissions`, so `git push` always failed and the container took the commits with it. `run.sh` now empties the ask rules in the bot's clone (deny rules stay) and pushes the branch right after `/love:build`, even when the build fails.
+- `run.sh` runs Claude with `--permission-prompts none` and fails when the run has permission denials, printing them in the log. Before, a refused call still ended with exit code 0.
+
+### Added
+
+- `stacks.md` lists the hosts the bot firewall needs for .NET, including the ones for NuGet's package signature check.
+
+### Upgrading
+
+Files that `/kickoff` already copied into a project don't update on their own. Copy the new `templates/bot/run.sh` over `.love/bot/run.sh`, keeping any project lines such as toolchain links.
+
 ## 0.2.1 - 2026-12-05
 
 ### Added

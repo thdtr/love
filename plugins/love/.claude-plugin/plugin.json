@@ -1,6 +1,6 @@
 {
   "name": "love",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Spec by interview, build in small tested slices, ship through pull requests and hand ready work to bots.",
   "author": {
     "name": "Thiago Dutra"

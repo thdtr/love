@@ -53,3 +53,11 @@ Add to `permissions.ask` in `.claude/settings.json` the commands this stack uses
 | .NET | `actions/setup-dotnet@v6` with `global-json-file: global.json`, `dotnet restore --locked-mode` |
 
 The dependency audit for the weekly job is `pnpm audit --prod --audit-level=high`, `govulncheck ./...`, `uvx pip-audit`, `composer audit` or `dotnet restore -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=high -warnaserror`.
+
+## Bot firewall
+
+Hosts to add to `hosts` in `.love/bot/firewall.sh` besides the package registry.
+
+| Stack | Hosts |
+|---|---|
+| .NET | `api.nuget.org`, plus `ocsp.digicert.com`, `crl3.digicert.com`, `crl4.digicert.com` and `cacerts.digicert.com` for NuGet's package signature check. Never turn the check off with `DOTNET_NUGET_SIGNATURE_VERIFICATION=false`. |
