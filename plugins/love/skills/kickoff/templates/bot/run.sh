@@ -33,13 +33,37 @@ branch="$(gh issue view "$ISSUE" -R "$REPO" --json body -q .body | sed -n 's/^Br
 [[ -n "$branch" ]] || { echo "Issue #$ISSUE has no Branch line"; exit 1; }
 git clone -q --branch "$branch" "https://github.com/$REPO.git" work
 cd work
+# Ask rules still apply with --dangerously-skip-permissions and nobody can answer them here.
+# --settings can only add rules, so the clone drops them; deny rules stay.
+if [[ -f .claude/settings.json ]]; then
+  jq '.permissions.ask = []' .claude/settings.json >/tmp/settings.json
+  mv /tmp/settings.json .claude/settings.json
+  git update-index --skip-worktree .claude/settings.json
+fi
 git config user.name "love bot"
 git config user.email "love-bot@users.noreply.github.com"
 claude plugin marketplace add thdtr/love >/dev/null
 claude plugin install love@love >/dev/null
 deny='{"permissions":{"deny":["Bash(gh pr merge *)","Bash(git push --force*)","Bash(git push -f*)"]}}'
-claude -p "/love:build #$ISSUE" --dangerously-skip-permissions --settings "$deny" </dev/null
+run_claude() {
+  local out status=0
+  out="$(mktemp)"
+  claude -p "$1" --dangerously-skip-permissions --permission-prompts none \
+    --output-format json --settings "$deny" </dev/null >"$out" || status=$?
+  jq -r '.result // empty' "$out" 2>/dev/null || cat "$out"
+  if jq -e '(.permission_denials // []) | length > 0' "$out" >/dev/null 2>&1; then
+    echo "Permission denials:"
+    jq -c '.permission_denials[]' "$out"
+    [[ $status != 0 ]] || status=1
+  fi
+  return "$status"
+}
+status=0
+run_claude "/love:build #$ISSUE" || status=$?
+# The container is removed on exit, so the commits reach the remote even when the build failed.
+git push -u origin HEAD
+[[ $status == 0 ]] || exit "$status"
 labels="$(gh issue view "$ISSUE" -R "$REPO" --json labels -q '[.labels[].name] | join(",")')"
 [[ ",$labels," == *",needs-decision,"* ]] && exit 0
-claude -p "/love:wrap" --dangerously-skip-permissions --settings "$deny" </dev/null
+run_claude "/love:wrap"
 INNER
