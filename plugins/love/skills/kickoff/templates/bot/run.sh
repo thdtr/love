@@ -34,9 +34,10 @@ branch="$(gh issue view "$ISSUE" -R "$REPO" --json body -q .body | sed -n 's/^Br
 git clone -q --branch "$branch" "https://github.com/$REPO.git" work
 cd work
 # Ask rules still apply with --dangerously-skip-permissions and nobody can answer them here.
-# --settings can only add rules, so the clone drops them; deny rules stay.
+# --settings can only add rules, so the clone rewrites them: the bot needs push and issue create, every other ask becomes a deny.
 if [[ -f .claude/settings.json ]]; then
-  jq '.permissions.ask = []' .claude/settings.json >/tmp/settings.json
+  jq '.permissions.deny = ((.permissions.deny // []) + ((.permissions.ask // []) - ["Bash(git push *)", "Bash(gh issue create *)"])) | .permissions.ask = []' \
+    .claude/settings.json >/tmp/settings.json
   mv /tmp/settings.json .claude/settings.json
   git update-index --skip-worktree .claude/settings.json
 fi

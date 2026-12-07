@@ -2,6 +2,16 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.3.1 - 2026-12-07
+
+### Fixed
+
+- The bot no longer gets the commands that ask rules guard, such as `rm -rf`, `git reset --hard` and a project's deploy or database commands. Since 0.2.2, `run.sh` emptied every ask rule in the bot's clone. It now keeps `git push` and `gh issue create` allowed and turns every other ask into a deny, so the bot can push and open issues but is refused the rest, and the refusal fails the run.
+
+### Upgrading
+
+Files that `/kickoff` already copied into a project don't update on their own. In `.love/bot/run.sh`, replace the `jq '.permissions.ask = []'` line with the new `jq` command from `templates/bot/run.sh`.
+
 ## 0.3.0 - 2026-12-06
 
 ### Added
