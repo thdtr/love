@@ -18,9 +18,8 @@ Report only these problems.
 - A business rule the diff breaks.
 - A test weakened to pass (assert removed, test skipped, the module under test mocked), including a `Test-change:` line in the log whose reason the spec doesn't support.
 - A slice commit with no `Red:` line, or with one that fails for a reason unrelated to the slice. This one is a suggestion.
-- A bug in the changed lines that produces a wrong result, a crash or data loss.
 
-Leave out style, naming and refactoring ideas. If you're not sure a problem is real, confirm it in the code. If you can't confirm it, leave it out.
+Leave out bugs that don't break a spec item or business rule, since `code-review` runs on the same diff for those. Leave out style, naming and refactoring ideas. If you're not sure a problem is real, confirm it in the code. If you can't confirm it, leave it out.
 
 Reply in this exact format, with nothing before it.
 

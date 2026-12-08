@@ -54,14 +54,15 @@ In one message, list every file to create or change and the decisions taken. Whe
 
 Files under `.claude/` only with Write or Edit.
 
-- `AGENTS.md` from the template. Fill every `<...>` and delete lines that don't apply. 60 lines at most, only facts that change how an agent works here.
+- `AGENTS.md` from the template. Fill every `<...>` and delete lines that don't apply. Under 6 KB, only facts that change how an agent works here.
 - `CLAUDE.md` with `@AGENTS.md`. If it already has content, move the project facts into `AGENTS.md` and keep the import on top.
 - `.claude/settings.json` from the template, merged with the existing one. Add `ask` rules for this stack's production and destructive commands from `stacks.md`.
 - `scripts/gate.sh` and `scripts/format.sh` from the templates, one line per stack, using `stacks.md`. Use `.` as the directory for a single stack at the root. Run both once before saving and fix them until they pass.
 - Package manager safety from `stacks.md`.
 - `.claude/rules/tests.md`, and `.claude/rules/ui.md` when there is UI. Fill the `<...>` and match `paths:` to the real layout.
-- `docs/PROJECT.md` from the template. 80 lines at most. Business rules are only the invariants whose violation costs money, data or trust, each with where it came from. Direction holds the next goals in a few words.
+- `docs/PROJECT.md` from the template. Under 16 KB. Business rules are only the invariants whose violation costs money, data or trust, each with where it came from. Direction holds the next goals in a few words.
 - `docs/DESIGN.md` from the template, only if the user wants it now.
+- `REVIEW.md` from the template, so `/code-review` checks the business rules too. Fill the `<...>` line or delete it.
 - Architecture checks. For TypeScript, `dependency-cruiser` as a dev dependency, `.dependency-cruiser.cjs` from the template with the layer rules that follow from the Architecture section, and `depcruise src` in the lint step. Other languages get the equivalent if one exists (import-linter in Python).
 - `.github/workflows/ci.yml` from the template, with the setup and install steps for each stack. Delete the eval job when there is no quality check.
 - `.gitignore` gets the lines from `templates/gitignore`. `.worktreeinclude` from the template. `.env.example` with the variables the code reads and no values.
@@ -79,5 +80,5 @@ Files under `.claude/` only with Write or Edit.
 Run `scripts/gate.sh --all` and report the command and its result line. Then, in 5 lines or fewer, say
 
 - the LSP plugin to install if the language has one and it isn't installed (`/plugin install typescript-lsp@claude-plugins-official`, `pyright-lsp`, `gopls-lsp`);
-- the commit to make, `chore: set up love` (when adopting, first `chore: remove <workflow> files` with only the deletions);
+- the commit to make, `chore: set up love` (when adopting, first `chore: remove <workflow> files` with only the deletions). Code can't go straight to main, so when `LOVE_CHANGED="<files>" scripts/gate.sh --code` lists any of the files, such as a `.csproj` or `package.json`, make it on `fix/set-up-love` and finish with `/wrap`;
 - the next step, `/spec` with the first goal from Direction.

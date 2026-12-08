@@ -63,9 +63,10 @@ O Claude lê o código, conta o que entendeu e pergunta só o que importa, já c
 > /build wishlist
 ```
 
-Cada fatia ganha um teste que falha primeiro, depois o código, uma conferida no app rodando quando tem interface, e um commit. As decisões pequenas o Claude toma sozinho e anota. Quando envolve dados, permissões ou dinheiro, ele pergunta antes. No final, um revisor independente compara o resultado com a spec.
+Cada fatia ganha um teste que falha primeiro, depois o código, uma conferida no app rodando quando tem interface, e um commit. As decisões pequenas o Claude toma sozinho e anota. Quando envolve dados, permissões ou dinheiro, ele pergunta antes. No final, dois revisores que não viram a conversa passam pelo diff, um comparando com a spec e outro procurando bugs, e o Claude te passa os comandos para testar na mão.
 
 ```text
+> /clear
 > /wrap
 ```
 
@@ -108,7 +109,7 @@ Pronto. `/bot` manda a issue pronta mais antiga e `/bot 3` manda até três. No 
 | Quando | O que acontece |
 |---|---|
 | Depois de cada edição | O arquivo é formatado |
-| Antes de cada commit | Rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` com o motivo |
+| Antes de cada commit | Os arquivos alterados são formatados, rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` com o motivo |
 | No fim de cada resposta | A mesma verificação roda no que ficou sem commit |
 | Antes do merge | O merge fica bloqueado enquanto o CI está rodando ou vermelho |
 
@@ -118,10 +119,11 @@ Se alguma verificação falha, o commit não acontece e o Claude corrige a causa
 
 | Caminho | Para que serve |
 |---|---|
-| `AGENTS.md` | Como trabalhar neste projeto, em até 60 linhas |
+| `AGENTS.md` | Como trabalhar neste projeto, em menos de 6 KB |
 | `CLAUDE.md` | Carrega o `AGENTS.md` |
-| `docs/PROJECT.md` | Produto, regras de negócio e arquitetura, em até 80 linhas |
+| `docs/PROJECT.md` | Produto, regras de negócio e arquitetura, em menos de 16 KB |
 | `docs/specs/` | A spec de cada feature em andamento. No `/wrap`, ela vira parte do `PROJECT.md` e é apagada |
+| `REVIEW.md` | O que o `/code-review` confere além de bugs, a começar pelas regras de negócio |
 | `scripts/gate.sh` | As verificações, rápida e completa |
 | `scripts/format.sh` | O formatador de cada tipo de arquivo |
 | `.claude/settings.json` | Permissões e a configuração do plugin |

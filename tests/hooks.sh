@@ -79,17 +79,58 @@ if [[ $code == 0 && "$(cat "$tmp/changed")" == "app.py" ]]; then pass "the gate 
 run gate.sh "$(payload PreToolUse)"
 if [[ $code == 0 && -z "$err" ]]; then pass "without LOVE_GATE the gate does nothing"; else fail "without LOVE_GATE the gate does nothing" "code=$code err=$err"; fi
 
-new_repo
-mkdir -p "$repo/docs/specs"
-seq 1 121 >"$repo/docs/specs/big.md"
-LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
-if [[ $code == 2 && "$err" == *"docs/specs/big.md has 121 lines, the limit is 120"* ]]; then pass "a spec over 120 lines blocks the commit"; else fail "a spec over 120 lines blocks the commit" "code=$code err=$err"; fi
+bytes() { head -c "$1" /dev/zero | tr '\0' x; }
 
 new_repo
-seq 1 61 >"$repo/AGENTS.md"
-seq 1 80 >"$repo/PROJECT.md"
+mkdir -p "$repo/docs/specs"
+bytes 16001 >"$repo/docs/specs/big.md"
 LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
-if [[ $code == 2 && "$err" == *"AGENTS.md has 61 lines"* && "$err" != *"PROJECT.md"* ]]; then pass "AGENTS.md over 60 lines blocks, other files have no limit"; else fail "AGENTS.md over 60 lines blocks, other files have no limit" "code=$code err=$err"; fi
+if [[ $code == 2 && "$err" == *"docs/specs/big.md has 16001 bytes, the limit is 16000"* ]]; then pass "a spec over 16000 bytes blocks the commit"; else fail "a spec over 16000 bytes blocks the commit" "code=$code err=$err"; fi
+
+new_repo
+mkdir -p "$repo/docs"
+bytes 6001 >"$repo/AGENTS.md"
+bytes 16000 >"$repo/docs/PROJECT.md"
+bytes 90000 >"$repo/PROJECT.md"
+LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
+if [[ $code == 2 && "$err" == *"AGENTS.md has 6001 bytes"* && "$err" != *"PROJECT.md"* ]]; then pass "AGENTS.md over 6000 bytes blocks, PROJECT.md at its limit and other files pass"; else fail "AGENTS.md over 6000 bytes blocks, PROJECT.md at its limit and other files pass" "code=$code err=$err"; fi
+
+new_repo
+seq 1 200 | sed 's/$/ a line much longer than the old limits ever looked at/' >"$repo/AGENTS.md"
+LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
+if [[ $code == 2 && "$err" == *"AGENTS.md has"*"bytes"* ]]; then pass "long lines count against the limit"; else fail "long lines count against the limit" "code=$code err=$err"; fi
+
+# gate.sh formats the changed files
+
+new_repo
+printf 'x  =  1\n' >"$repo/app.py"
+printf 'y  =  2\n' >"$repo/lib.py"
+git -C "$repo" add app.py
+squeeze='f="$1"; sed -i "s/  */ /g" "$f"'
+LOVE_FORMAT="$squeeze" LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
+if [[ $code == 0 && "$(cat "$repo/app.py")" == "x = 1" && "$(cat "$repo/lib.py")" == "y = 2" ]]; then pass "the gate formats every changed file"; else fail "the gate formats every changed file" "code=$code app=$(cat "$repo/app.py") lib=$(cat "$repo/lib.py")"; fi
+if [[ "$(git -C "$repo" show :app.py)" == "x = 1" ]]; then pass "a fully staged file is staged again after formatting"; else fail "a fully staged file is staged again after formatting" "index=$(git -C "$repo" show :app.py)"; fi
+if ! git -C "$repo" ls-files --error-unmatch lib.py >/dev/null 2>&1; then pass "an unstaged file stays unstaged"; else fail "an unstaged file stays unstaged" "lib.py was added"; fi
+
+new_repo
+printf 'x  =  1\n' >"$repo/app.py"
+git -C "$repo" add app.py
+printf 'x  =  1\nz  =  3\n' >"$repo/app.py"
+LOVE_FORMAT="$squeeze" LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
+if [[ "$(git -C "$repo" show :app.py)" == "x  =  1" ]]; then pass "a partly staged file keeps its staged version"; else fail "a partly staged file keeps its staged version" "index=$(git -C "$repo" show :app.py)"; fi
+
+new_repo
+printf 'x = 1\n' >"$repo/app.py"
+rm -f "$tmp/formats"
+LOVE_FORMAT="echo run >>'$tmp/formats'" LOVE_GATE=true run gate.sh "$(payload Stop)"
+LOVE_FORMAT="echo run >>'$tmp/formats'" LOVE_GATE=true run gate.sh "$(payload Stop)"
+runs="$(wc -l <"$tmp/formats")"
+if [[ $runs == 1 ]]; then pass "files that already passed are not formatted again"; else fail "files that already passed are not formatted again" "runs=$runs"; fi
+
+new_repo
+printf 'x = 1\n' >"$repo/app.py"
+LOVE_FORMAT='echo boom >&2; exit 1' LOVE_GATE=true run gate.sh "$(payload PreToolUse)"
+if [[ $code == 0 && -z "$err" ]]; then pass "a formatter failure doesn't block the commit"; else fail "a formatter failure doesn't block the commit" "code=$code err=$err"; fi
 
 # format.sh
 

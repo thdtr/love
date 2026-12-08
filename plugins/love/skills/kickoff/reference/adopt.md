@@ -15,7 +15,7 @@ Look for what other workflows and agents left behind.
 
 | Content | Destination |
 |---|---|
-| A fact that changes how an agent works here and the code doesn't show | `AGENTS.md`, within its 60 lines |
+| A fact that changes how an agent works here and the code doesn't show | `AGENTS.md`, within its 6 KB |
 | A rule that only applies to some paths | `.claude/rules/<name>.md` with `paths:` |
 | A business invariant (prices, permissions, states, limits) | Business rules in `docs/PROJECT.md`, one line with its origin |
 | An architecture decision that still holds | Architecture in `docs/PROJECT.md` |
