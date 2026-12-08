@@ -9,7 +9,7 @@
   </p>
 </div>
 
-love is a [Claude Code](https://code.claude.com/docs/en/overview) plugin for building software with agents. You describe what you want and approve a short spec. Claude builds it in small tested steps and opens the pull request. Checks run on every edit and every commit, so broken code never gets committed. Work that's ready can go to bots that build it in a container while you do something else.
+love is a [Claude Code](https://code.claude.com/docs/en/overview) plugin for building software with agents. You approve a short spec, Claude builds it in small tested steps and opens the pull request. Checks run on every edit and every commit, and ready work can go to bots.
 
 <p align="center">
   <picture>
@@ -20,13 +20,12 @@ love is a [Claude Code](https://code.claude.com/docs/en/overview) plugin for bui
 
 ## Requirements
 
-love runs on Linux. You need
-
+- Linux
 - Claude Code
 - git, bash 5 and jq
-- [GitHub CLI](https://cli.github.com/), logged in with `gh auth login`, for pull requests, CI and the board
-- [gitleaks](https://github.com/gitleaks/gitleaks) if you want secrets caught before each commit
-- [Podman](https://podman.io/), only if you use bots
+- [GitHub CLI](https://cli.github.com/), logged in with `gh auth login`
+- [gitleaks](https://github.com/gitleaks/gitleaks), if you want secrets caught before each commit
+- [Podman](https://podman.io/), only for bots
 
 ## Install
 
@@ -35,9 +34,7 @@ claude plugin marketplace add thdtr/love
 claude plugin install love@love
 ```
 
-Open Claude Code in your project and run `/kickoff`. It reads what's already there, asks only what the code can't tell it and shows every change before writing anything. It works on new projects and on projects that used another workflow.
-
-Joining a project that already uses love? Run `/kickoff` too. It only sets up your machine.
+Open Claude Code in your project and run `/kickoff`. It asks only what the code can't tell it and shows every change before writing. In a project that already uses love, it only sets up your machine.
 
 ## Commands
 
@@ -54,29 +51,21 @@ Joining a project that already uses love? Run `/kickoff` too. It only sets up yo
 
 ```text
 > /spec "customers can save products to a wishlist"
-```
-
-Claude reads the code, tells you what it understood and asks only what matters, with a suggested answer for each question. When the choice is about looks or feel, it can build two or three quick versions for you to compare. You approve, and the spec lands in `docs/specs/wishlist.md` on a new branch.
-
-```text
 > /clear
 > /build wishlist
-```
-
-Each slice gets a test that fails first, then the code, a check in the running app when there's UI, and a commit. Claude makes small decisions on its own and writes them down, and asks you first about anything involving data, permissions or money. At the end two reviewers that never saw the conversation go over the diff, one against the spec and one looking for bugs, and Claude gives you the commands to try it by hand.
-
-```text
 > /clear
 > /wrap
 ```
 
-The pull request opens with what you need to look at on top, meaning the decisions Claude made alone, the 3 to 5 places worth your attention and the proof that it works. You merge when you're happy with it.
+- `/spec` asks only what matters, each question with a suggested answer, and writes `docs/specs/wishlist.md` on a new branch.
+- `/build` gives each slice a test that fails first, the code and a commit. It asks you first about data, permissions or money. At the end two reviewers that never saw the conversation check the diff, one against the spec and one for bugs.
+- `/wrap` opens the pull request with the decisions Claude made alone, the places worth your attention and the proof that it works. You merge.
 
-For a bug, run `/fix "the cart total ignores the coupon"`. For a typo, just ask.
+For a bug, run `/fix "the cart total ignores the coupon"`.
 
-## Your inbox
+## Inbox and board
 
-Run `/spec` with nothing after it and everything waiting for you shows up at once. That covers questions bots left, pull requests ready to merge and failing CI. You answer them in one go and get back to what you were doing.
+`/spec` alone lists what's waiting for you: questions from bots, pull requests ready to merge and failing CI.
 
 GitHub issues are the board, and a label shows where each card is.
 
@@ -87,7 +76,7 @@ needs-decision  →  ready  →  building  →  review
 
 ## Bots
 
-A bot picks a `ready` issue, builds it inside a Podman container that can only reach GitHub, Anthropic and your package registries, and opens the pull request. When it hits a decision it can't make alone, it asks on the issue and stops. Bots never merge.
+A bot builds a `ready` issue inside a Podman container that only reaches GitHub, Anthropic and your package registries, then opens the pull request. It asks on the issue when it needs a decision. Bots never merge.
 
 Set it up once per machine.
 
@@ -102,46 +91,43 @@ printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\nGH_TOKEN=%s\n' 'claude-token' 'github-token'
 chmod 600 ~/.config/love/bot.env
 ```
 
-Now `/bot` sends the oldest ready issue and `/bot 3` sends up to three. At most three issues are built at the same time. Each run writes its log to `.love/bot/logs/<issue>.log`.
+`/bot` sends the oldest ready issue and `/bot 3` sends up to three. At most three run at once. Logs go to `.love/bot/logs/<issue>.log`.
 
 ## What runs on its own
 
 | When | What happens |
 |---|---|
 | After each edit | The file gets formatted |
-| Before each commit | Changed files get formatted, types, lint and the tests for what changed run, gitleaks looks for secrets, code can't be committed straight to main, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line saying why |
+| Before each commit | Types, lint and the tests for what changed run, gitleaks looks for secrets, code can't go straight to main, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line |
 | At the end of each turn | The same check runs on what wasn't committed |
-| Before a merge | The merge is blocked while CI is running or red |
+| Before a merge | The merge waits for CI to pass |
 
-When a check fails, the commit doesn't happen and Claude fixes the cause. The checks live in your project, in `scripts/gate.sh`, and CI runs the same script with `--all`.
+A failed check stops the commit and Claude fixes the cause. The checks live in your project's `scripts/gate.sh`, and CI runs it with `--all`.
 
 ## What it adds to your project
 
 | Path | What it's for |
 |---|---|
-| `AGENTS.md` | How to work in this project, in under 6 KB |
-| `CLAUDE.md` | Loads `AGENTS.md` |
+| `AGENTS.md` and `CLAUDE.md` | How to work in this project, in under 6 KB |
 | `docs/PROJECT.md` | Product, business rules and architecture, in under 16 KB |
-| `docs/specs/` | The spec of each feature in progress. It's folded into `PROJECT.md` and deleted by `/wrap` |
-| `REVIEW.md` | What `/code-review` checks beyond bugs, starting with the business rules |
-| `scripts/gate.sh` | The checks, quick and full |
-| `scripts/format.sh` | The formatter for each file type |
-| `.claude/settings.json` | Permissions and the plugin setup |
-| `.claude/rules/` | Rules for tests and UI |
+| `docs/specs/` | Specs in progress. `/wrap` folds each into `PROJECT.md` |
+| `REVIEW.md` | What `/code-review` checks beyond bugs |
+| `scripts/gate.sh` and `scripts/format.sh` | The checks and the formatters |
+| `.claude/` | Permissions, plugin setup and rules for tests and UI |
 | `.github/workflows/ci.yml` | CI |
 | `.love/bot/` | The bot container, if you use bots |
 
 ## Safety
 
-Claude can't read your SSH keys, cloud credentials or gh token, and force push is blocked. Pushing, merging and opening issues ask you first. Keep only development credentials in your `.env`.
+Claude can't read your SSH keys, cloud credentials or gh token, and force push is blocked. Push, merge and new issues ask you first. Keep only development credentials in `.env`.
 
 ## Updating
 
-Projects set up by `/kickoff` update love on their own, and the new version loads in your next session. To update by hand, open `/plugin`, go to Marketplaces, pick `love` and choose Update. Every change is in the [changelog](CHANGELOG.md).
+Projects set up by `/kickoff` update love on their own. By hand, open `/plugin`, then Marketplaces, `love` and Update. Changes are in the [changelog](CHANGELOG.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, read [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 

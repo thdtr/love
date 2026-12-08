@@ -9,7 +9,7 @@
   </p>
 </div>
 
-O love é um plugin do [Claude Code](https://code.claude.com/docs/pt/overview) para desenvolver software com agentes. Você conta o que quer e aprova uma spec curta. O Claude implementa em passos pequenos, com teste, e abre o pull request. As verificações rodam a cada edição e a cada commit, então código quebrado não entra no repositório. O que já está pronto pra ser feito pode ir para bots, que trabalham num container enquanto você cuida de outra coisa.
+O love é um plugin do [Claude Code](https://code.claude.com/docs/pt/overview) para desenvolver software com agentes. Você aprova uma spec curta, o Claude implementa em passos pequenos, com teste, e abre o pull request. As verificações rodam a cada edição e a cada commit, e o que está pronto pode ir para bots.
 
 <p align="center">
   <picture>
@@ -20,13 +20,12 @@ O love é um plugin do [Claude Code](https://code.claude.com/docs/pt/overview) p
 
 ## O que você precisa
 
-O love roda no Linux. Você vai precisar de
-
+- Linux
 - Claude Code
 - git, bash 5 e jq
-- [GitHub CLI](https://cli.github.com/), logado com `gh auth login`, para pull requests, CI e o quadro
+- [GitHub CLI](https://cli.github.com/), logado com `gh auth login`
 - [gitleaks](https://github.com/gitleaks/gitleaks), se quiser barrar senhas e chaves antes de cada commit
-- [Podman](https://podman.io/), só se for usar bots
+- [Podman](https://podman.io/), só para bots
 
 ## Instalação
 
@@ -35,9 +34,7 @@ claude plugin marketplace add thdtr/love
 claude plugin install love@love
 ```
 
-Abra o Claude Code no seu projeto e rode `/kickoff`. Ele lê o que já existe, pergunta só o que o código não responde e mostra cada mudança antes de escrever qualquer coisa. Funciona em projeto novo e em projeto que usava outro fluxo.
-
-Vai entrar num projeto que já usa o love? Rode `/kickoff` também. Ele só configura a sua máquina.
+Abra o Claude Code no seu projeto e rode `/kickoff`. Ele pergunta só o que o código não responde e mostra cada mudança antes de escrever. Num projeto que já usa o love, ele só configura a sua máquina.
 
 ## Comandos
 
@@ -54,29 +51,21 @@ Vai entrar num projeto que já usa o love? Rode `/kickoff` também. Ele só conf
 
 ```text
 > /spec "o cliente pode salvar produtos numa lista de desejos"
-```
-
-O Claude lê o código, conta o que entendeu e pergunta só o que importa, já com uma resposta sugerida para cada pergunta. Quando a escolha é de visual ou de usabilidade, ele pode montar duas ou três versões rápidas para você comparar. Você aprova, e a spec vai para `docs/specs/wishlist.md` num branch novo.
-
-```text
 > /clear
 > /build wishlist
-```
-
-Cada fatia ganha um teste que falha primeiro, depois o código, uma conferida no app rodando quando tem interface, e um commit. As decisões pequenas o Claude toma sozinho e anota. Quando envolve dados, permissões ou dinheiro, ele pergunta antes. No final, dois revisores que não viram a conversa passam pelo diff, um comparando com a spec e outro procurando bugs, e o Claude te passa os comandos para testar na mão.
-
-```text
 > /clear
 > /wrap
 ```
 
-O pull request abre com o que você precisa olhar logo no topo, ou seja, as decisões que o Claude tomou sozinho, os 3 a 5 pontos que merecem sua atenção e a prova de que funciona. Você faz o merge quando estiver satisfeito.
+- O `/spec` pergunta só o que importa, cada pergunta com uma resposta sugerida, e escreve `docs/specs/wishlist.md` num branch novo.
+- O `/build` dá a cada fatia um teste que falha primeiro, o código e um commit. Ele pergunta antes quando envolve dados, permissões ou dinheiro. No final, dois revisores que não viram a conversa passam pelo diff, um comparando com a spec e outro procurando bugs.
+- O `/wrap` abre o pull request com as decisões que o Claude tomou sozinho, os pontos que merecem sua atenção e a prova de que funciona. O merge é seu.
 
-Para um bug, rode `/fix "o total do carrinho ignora o cupom"`. Para um erro de digitação, é só pedir.
+Para um bug, rode `/fix "o total do carrinho ignora o cupom"`.
 
-## Sua caixa de entrada
+## Caixa de entrada e quadro
 
-Rode `/spec` sem nada depois e tudo o que está esperando por você aparece de uma vez. São as perguntas que os bots deixaram, os pull requests prontos para o merge e o CI quebrado. Você resolve tudo de uma tacada e volta para o que estava fazendo.
+O `/spec` sozinho lista o que está esperando por você, ou seja, perguntas dos bots, pull requests prontos para o merge e CI quebrado.
 
 As issues do GitHub são o quadro, e uma label mostra onde cada card está.
 
@@ -87,7 +76,7 @@ needs-decision  →  ready  →  building  →  review
 
 ## Bots
 
-O bot pega uma issue `ready`, implementa dentro de um container do Podman que só acessa o GitHub, a Anthropic e os registros de pacotes do projeto, e abre o pull request. Quando esbarra numa decisão que não pode tomar sozinho, pergunta na issue e para. Bot nunca faz merge.
+O bot implementa uma issue `ready` dentro de um container do Podman que só acessa o GitHub, a Anthropic e os registros de pacotes do projeto, e abre o pull request. Quando precisa de uma decisão, pergunta na issue. Bot nunca faz merge.
 
 A configuração é feita uma vez por máquina.
 
@@ -102,46 +91,43 @@ printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\nGH_TOKEN=%s\n' 'token-do-claude' 'token-do-g
 chmod 600 ~/.config/love/bot.env
 ```
 
-Pronto. `/bot` manda a issue pronta mais antiga e `/bot 3` manda até três. No máximo três issues ficam em andamento ao mesmo tempo. Cada execução grava o log em `.love/bot/logs/<issue>.log`.
+`/bot` manda a issue pronta mais antiga e `/bot 3` manda até três. No máximo três rodam ao mesmo tempo. Os logs ficam em `.love/bot/logs/<issue>.log`.
 
 ## O que roda sozinho
 
 | Quando | O que acontece |
 |---|---|
 | Depois de cada edição | O arquivo é formatado |
-| Antes de cada commit | Os arquivos alterados são formatados, rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` com o motivo |
+| Antes de cada commit | Rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` |
 | No fim de cada resposta | A mesma verificação roda no que ficou sem commit |
-| Antes do merge | O merge fica bloqueado enquanto o CI está rodando ou vermelho |
+| Antes do merge | O merge espera o CI passar |
 
-Se alguma verificação falha, o commit não acontece e o Claude corrige a causa. As verificações ficam no seu projeto, em `scripts/gate.sh`, e o CI roda o mesmo script com `--all`.
+Uma verificação que falha barra o commit, e o Claude corrige a causa. As verificações ficam no `scripts/gate.sh` do projeto, e o CI roda o mesmo script com `--all`.
 
 ## O que ele adiciona ao projeto
 
 | Caminho | Para que serve |
 |---|---|
-| `AGENTS.md` | Como trabalhar neste projeto, em menos de 6 KB |
-| `CLAUDE.md` | Carrega o `AGENTS.md` |
+| `AGENTS.md` e `CLAUDE.md` | Como trabalhar neste projeto, em menos de 6 KB |
 | `docs/PROJECT.md` | Produto, regras de negócio e arquitetura, em menos de 16 KB |
-| `docs/specs/` | A spec de cada feature em andamento. No `/wrap`, ela vira parte do `PROJECT.md` e é apagada |
-| `REVIEW.md` | O que o `/code-review` confere além de bugs, a começar pelas regras de negócio |
-| `scripts/gate.sh` | As verificações, rápida e completa |
-| `scripts/format.sh` | O formatador de cada tipo de arquivo |
-| `.claude/settings.json` | Permissões e a configuração do plugin |
-| `.claude/rules/` | Regras para testes e interface |
+| `docs/specs/` | As specs em andamento. O `/wrap` passa cada uma para o `PROJECT.md` |
+| `REVIEW.md` | O que o `/code-review` confere além de bugs |
+| `scripts/gate.sh` e `scripts/format.sh` | As verificações e os formatadores |
+| `.claude/` | Permissões, configuração do plugin e regras para testes e interface |
 | `.github/workflows/ci.yml` | O CI |
 | `.love/bot/` | O container dos bots, se você usar |
 
 ## Segurança
 
-O Claude não consegue ler suas chaves SSH, credenciais de nuvem nem o token do gh, e force push é bloqueado. Push, merge e abrir issue pedem sua confirmação antes. Deixe só credenciais de desenvolvimento no `.env`.
+O Claude não consegue ler suas chaves SSH, credenciais de nuvem nem o token do gh, e force push é bloqueado. Push, merge e issue nova pedem sua confirmação. Deixe só credenciais de desenvolvimento no `.env`.
 
 ## Atualização
 
-Projetos configurados pelo `/kickoff` atualizam o love sozinhos, e a versão nova carrega na próxima sessão. Para atualizar na mão, abra `/plugin`, vá em Marketplaces, escolha `love` e clique em Update. Tudo o que mudou está no [changelog](CHANGELOG.md).
+Projetos configurados pelo `/kickoff` atualizam o love sozinhos. Na mão, abra `/plugin`, depois Marketplaces, `love` e Update. As mudanças estão no [changelog](CHANGELOG.md).
 
 ## Como contribuir
 
-Veja o [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar uma vulnerabilidade, leia o [SECURITY.md](SECURITY.md).
+Veja o [CONTRIBUTING.md](CONTRIBUTING.md) e o [SECURITY.md](SECURITY.md).
 
 ## Licença
 
