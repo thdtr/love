@@ -11,13 +11,6 @@
 
 love is a [Claude Code](https://code.claude.com/docs/en/overview) plugin for building software with agents. You approve a short spec, Claude builds it in small tested steps and opens the pull request. Checks run on every edit and every commit, and ready work can go to bots.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/tree-dark.png">
-    <img src="docs/tree-light.png" width="409" alt="The files love installs, as tree prints them">
-  </picture>
-</p>
-
 ## Requirements
 
 - Linux
