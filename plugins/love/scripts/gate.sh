@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Quick gate. PreToolUse on git commit (blocks with exit 2) and Stop
 # (sends the failure back as additionalContext).
-# Runs $LOVE_GATE with LOVE_CHANGED set to the changed files, and checks
-# the size of the docs agents read.
+# Formats the changed files with $LOVE_FORMAT, runs $LOVE_GATE with
+# LOVE_CHANGED set to them, and checks the size of the docs agents read.
 
 set -uo pipefail
 
@@ -43,23 +43,41 @@ for f in "${changed[@]}"; do [[ -f "$f" ]] && existing+=("$f"); done
 git_dir="$(git rev-parse --absolute-git-dir)"
 ok_file="$git_dir/love-gate-ok"
 fail_file="$git_dir/love-gate-fail"
-hash="$(
+state_hash() {
   {
     printf '%s\n' "${changed[@]}"
     ((${#existing[@]})) && cat -- "${existing[@]}"
     printf '%s' "$LOVE_GATE"
   } 2>/dev/null | git hash-object --stdin
-)"
+}
+hash="$(state_hash)"
 
 [[ "$hash" == "$(cat "$ok_file" 2>/dev/null)" ]] && exit 0
 # Same failure as the last block: let the turn end instead of looping.
 [[ "$stop_active" == true && "$hash" == "$(cat "$fail_file" 2>/dev/null)" ]] && exit 0
 
+# Most edits arrive through Bash, which the PostToolUse formatter never sees.
+# Format every changed file here, and stage again the ones that were fully
+# staged so the commit takes the formatted version.
+if [[ -n "${LOVE_FORMAT:-}" ]] && ((${#existing[@]})); then
+  restage=()
+  for f in "${existing[@]}"; do
+    git diff --quiet -- "$f" 2>/dev/null &&
+      ! git diff --cached --quiet -- "$f" 2>/dev/null &&
+      restage+=("$f")
+    bash -c "$LOVE_FORMAT \"\$1\"" _ "$root/$f" >/dev/null 2>&1 || true
+  done
+  ((${#restage[@]})) && git add -- "${restage[@]}" 2>/dev/null
+  hash="$(state_hash)"
+  [[ "$hash" == "$(cat "$ok_file" 2>/dev/null)" ]] && exit 0
+fi
+
+# Limits are in bytes: a line limit only made the lines longer.
 limit_for() {
   case "$1" in
-    AGENTS.md) echo 60 ;;
-    docs/PROJECT.md) echo 80 ;;
-    docs/specs/*.md) echo 120 ;;
+    AGENTS.md) echo 6000 ;;
+    docs/PROJECT.md) echo 16000 ;;
+    docs/specs/*.md) echo 16000 ;;
     *) echo 0 ;;
   esac
 }
@@ -68,8 +86,8 @@ msg=""
 for f in "${existing[@]}"; do
   max="$(limit_for "$f")"
   ((max)) || continue
-  lines="$(wc -l <"$f")"
-  ((lines > max)) && msg+="$f has $lines lines, the limit is $max."$'\n'
+  size="$(wc -c <"$f")"
+  ((size > max)) && msg+="$f has $size bytes, the limit is $max."$'\n'
 done
 if [[ -n "$msg" ]]; then
   msg+="Cut what the code, the tests or git history already say. Don't move the text to another file."

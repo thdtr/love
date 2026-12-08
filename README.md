@@ -63,9 +63,10 @@ Claude reads the code, tells you what it understood and asks only what matters, 
 > /build wishlist
 ```
 
-Each slice gets a test that fails first, then the code, a check in the running app when there's UI, and a commit. Claude makes small decisions on its own and writes them down, and asks you first about anything involving data, permissions or money. At the end an independent reviewer compares the result with the spec.
+Each slice gets a test that fails first, then the code, a check in the running app when there's UI, and a commit. Claude makes small decisions on its own and writes them down, and asks you first about anything involving data, permissions or money. At the end two reviewers that never saw the conversation go over the diff, one against the spec and one looking for bugs, and Claude gives you the commands to try it by hand.
 
 ```text
+> /clear
 > /wrap
 ```
 
@@ -108,7 +109,7 @@ Now `/bot` sends the oldest ready issue and `/bot 3` sends up to three. At most 
 | When | What happens |
 |---|---|
 | After each edit | The file gets formatted |
-| Before each commit | Types, lint and the tests for what changed run, gitleaks looks for secrets, code can't be committed straight to main, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line saying why |
+| Before each commit | Changed files get formatted, types, lint and the tests for what changed run, gitleaks looks for secrets, code can't be committed straight to main, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line saying why |
 | At the end of each turn | The same check runs on what wasn't committed |
 | Before a merge | The merge is blocked while CI is running or red |
 
@@ -118,10 +119,11 @@ When a check fails, the commit doesn't happen and Claude fixes the cause. The ch
 
 | Path | What it's for |
 |---|---|
-| `AGENTS.md` | How to work in this project, in up to 60 lines |
+| `AGENTS.md` | How to work in this project, in under 6 KB |
 | `CLAUDE.md` | Loads `AGENTS.md` |
-| `docs/PROJECT.md` | Product, business rules and architecture, in up to 80 lines |
+| `docs/PROJECT.md` | Product, business rules and architecture, in under 16 KB |
 | `docs/specs/` | The spec of each feature in progress. It's folded into `PROJECT.md` and deleted by `/wrap` |
+| `REVIEW.md` | What `/code-review` checks beyond bugs, starting with the business rules |
 | `scripts/gate.sh` | The checks, quick and full |
 | `scripts/format.sh` | The formatter for each file type |
 | `.claude/settings.json` | Permissions and the plugin setup |

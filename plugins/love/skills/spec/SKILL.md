@@ -47,7 +47,7 @@ When a decision is about taste (layout, interaction, API shape, wording) and a t
 
 ## 3. Write `docs/specs/<slug>.md`
 
-Short kebab-case slug, 120 lines at most. Use this format.
+Short kebab-case slug, under 16 KB. Use this format.
 
 ```markdown
 # <Feature>

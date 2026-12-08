@@ -2,6 +2,33 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.4.0 - 2026-12-07
+
+Based on the sessions of 15 features built with love: where the tokens went and what each check found.
+
+### Changed
+
+- `/build` always runs `code-review` with `high` next to the reviewer, instead of only for risky or large diffs. It ran on 14 of 15 features anyway and found 40 Important bugs in 17 runs. Its Important findings get fixed like reviewer blockers.
+- The reviewer checks the diff against the spec and the business rules only. Bugs that don't break either are left to `code-review`, which overlapped 14 of the reviewer's 34 findings.
+- `/build` ends with the commands to try the feature by hand and points to `/clear` before `/wrap`. `/wrap` needs only the spec and git, and running it on top of the build's context took 29% of all tokens. A fresh session cuts the build sessions' tokens by 12% to 19%.
+- `/wrap` skips the full gate when the spec's Review section says it passed on a sha with no code commits after it.
+- `AGENTS.md`, `docs/PROJECT.md` and specs are limited by size instead of lines: 6 KB, 16 KB and 16 KB. At 80 lines, `PROJECT.md` went from 17.7 KB to 34.3 KB as lines grew longer.
+- The quick gate formats every changed file before it runs, and stages again the files that were fully staged. Most edits arrive through Bash, which the format-on-edit hook never sees.
+- `/kickoff` tells you to commit the setup on `fix/set-up-love` when it includes files the gate counts as code, since the main branch guard blocks them on main.
+
+### Added
+
+- `/kickoff` writes `REVIEW.md`, so `/code-review` also checks the business rules in `docs/PROJECT.md`. Needs Claude Code 2.1.333 or newer to take effect; older versions ignore it.
+
+### Removed
+
+- `/wrap` no longer runs `security-review`. It found nothing in 7 runs that `code-review` had not already covered. Run it yourself when you want it.
+
+### Upgrading
+
+- The new size limits apply on their own, the next time a commit touches one of these files. A `docs/PROJECT.md` over 16 KB blocks that commit until it's cut.
+- Copy `templates/REVIEW.md` from the plugin to the project root and fill it in. Without it, `/code-review` works as before.
+
 ## 0.3.1 - 2026-12-07
 
 ### Fixed

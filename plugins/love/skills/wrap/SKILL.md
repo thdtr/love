@@ -14,14 +14,13 @@ Under `LOVE_BOT=1`, never merge and never deploy. Stop once the PR is open.
 - The current branch isn't the default branch. Commit anything left.
 - On a `feat/` branch, every slice is checked and the spec's Review section names a sha with no code commits after it. Otherwise run step 4 of the `build` skill and come back.
 - On a `fix/` branch, run the `code-review` skill with `low` and fix the Important findings.
-- When the diff touches auth, sessions, permissions, payments, webhooks or uploads and there's an `origin` remote, also run the `security-review` skill and fix what's real.
-- Run `scripts/gate.sh --all` unless it already passed on this HEAD in this session.
+- Run `scripts/gate.sh --all` unless the spec's Review section says the full gate passed on a sha with no code commits after it, or it already passed on this HEAD in this session.
 
 ## 2. Fold the spec (feat/ branches)
 
 Read the spec before changing anything, since the PR body needs it.
 
-Update `docs/PROJECT.md` with what this feature changed for good (scope, business rules, architecture, direction). Rewrite affected lines so the file describes the current state. Don't strike text out and don't keep history, since git has it. Keep it within 80 lines.
+Update `docs/PROJECT.md` with what this feature changed for good (scope, business rules, architecture, direction). Rewrite affected lines so the file describes the current state. Don't strike text out and don't keep history, since git has it. Keep it under 16 KB, cutting what the code already says to make room.
 
 Delete `docs/specs/<slug>.md` and commit `docs: fold <slug> into PROJECT.md`.
 

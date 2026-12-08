@@ -1,6 +1,6 @@
 ---
 name: build
-description: Builds an approved spec from docs/specs/, one slice at a time, with a test and a commit per slice, and ends with an independent review.
+description: Builds an approved spec from docs/specs/, one slice at a time, with a test and a commit per slice, and ends with a spec review and a code review.
 disable-model-invocation: true
 argument-hint: "spec slug or #issue (empty uses the feat/<slug> branch)"
 ---
@@ -43,7 +43,8 @@ Bot rules for an irreversible choice. Commit what's done and push. Post a commen
 With every slice checked
 
 1. Run `scripts/gate.sh --all`, then `scripts/gate.sh --eval`. Fix what fails.
-2. Delegate to the `reviewer` subagent with the spec path and the base branch (the remote's default, or `main`). When the diff touches auth, payments, permissions or a migration, or changes more than 800 lines of code, also run the `code-review` skill with `high`, in parallel.
-3. Fix every blocker with the `fix` skill. Skip findings that don't affect correctness or the spec.
-4. Check the Done when items you verified. Add a `## Review` section to the spec with `<short HEAD sha>, no blockers` and the suggestions you didn't apply, one line each with the reason. Commit.
-5. Next step is `/wrap`. Under `LOVE_BOT=1`, stop here, since the bot runs `/love:wrap` next.
+2. In parallel, delegate to the `reviewer` subagent with the spec path and the base branch (the remote's default, or `main`), and run the `code-review` skill with `high` on the same range. The reviewer checks the spec, `code-review` checks for bugs.
+3. Fix every reviewer blocker and every `code-review` Important finding with the `fix` skill. Skip findings that don't affect correctness or the spec.
+4. If step 3 changed code, run `scripts/gate.sh --all` again and fix what fails. Check the Done when items you verified. Add a `## Review` section to the spec with `<short HEAD sha>, no blockers, full gate passed` and the suggestions you didn't apply, one line each with the reason. Commit.
+5. Under `LOVE_BOT=1`, stop here, since the bot runs `/love:wrap` next.
+6. Otherwise end with how to try it by hand, as the commands to run it, one per line, with no explanation. Then say the next step is `/clear`, then `/wrap`, since the pull request needs only the spec and git, not this conversation.
