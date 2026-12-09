@@ -2,6 +2,13 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.5.1 - 2026-12-08
+
+### Fixed
+
+- The merge guard reads the checks of the pull request the command names. It follows `-R`/`--repo`, a PR URL, and a `cd` earlier in the command, instead of always using the folder Claude is in. A merge from another folder was refused as "checks failed" because the guard looked for the PR in the wrong repository.
+- When gh can't find the PR, the refusal says so and how to name its repository, instead of "Some checks failed".
+
 ## 0.5.0 - 2026-12-08
 
 Checks that must hold now live in code instead of in the prompt, and the steps that only gather facts run as one script instead of many tool calls.

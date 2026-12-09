@@ -422,7 +422,7 @@ if [[ $code == 0 ]]; then pass "a repository without love is left alone"; else f
 # merge-check.sh
 
 fake_gh() { # exit code, output
-  printf '#!/usr/bin/env bash\necho "$*" >"%s/gh-args"\necho "%s"\nexit %s\n' "$tmp" "$2" "$1" >"$bin/gh"
+  printf '#!/usr/bin/env bash\necho "$*" >"%s/gh-args"\npwd >"%s/gh-pwd"\necho "%s"\nexit %s\n' "$tmp" "$tmp" "$2" "$1" >"$bin/gh"
   chmod +x "$bin/gh"
 }
 mc() { out="$(PATH="$bin:$PATH" bash "$scripts/merge-check.sh" "$repo" "$1")"; code=$?; }
@@ -443,7 +443,33 @@ fake_gh 1 "no checks reported on the 'x' branch"
 mc 'gh pr merge 12'
 if [[ $code == 0 ]]; then pass "a repository with no checks can merge"; else fail "a repository with no checks can merge" "code=$code out=$out"; fi
 
+fake_gh 0 "all checks passed"
+mc 'gh pr merge 14 -R thdtr/love --squash'
+if [[ "$(cat "$tmp/gh-args")" == "pr checks 14 -R thdtr/love" ]]; then pass "-R names the repository the checks are read from"; else fail "-R names the repository the checks are read from" "args=$(cat "$tmp/gh-args")"; fi
+
+mc 'gh pr merge --repo=thdtr/love --squash 14'
+if [[ "$(cat "$tmp/gh-args")" == "pr checks 14 -R thdtr/love" ]]; then pass "--repo= works too, in any order"; else fail "--repo= works too, in any order" "args=$(cat "$tmp/gh-args")"; fi
+
+mc 'gh pr merge https://github.com/thdtr/love/pull/14 --squash'
+if [[ "$(cat "$tmp/gh-args")" == "pr checks https://github.com/thdtr/love/pull/14" ]]; then pass "a PR URL is passed on as is"; else fail "a PR URL is passed on as is" "args=$(cat "$tmp/gh-args")"; fi
+
+other="$tmp/other repo"
+mkdir -p "$other"
+mc "cd '$other' && gh  pr  merge 14 --squash"
+if [[ "$(cat "$tmp/gh-pwd")" == "$other" && "$(cat "$tmp/gh-args")" == "pr checks 14" ]]; then pass "a cd before the merge moves where the checks are read"; else fail "a cd before the merge moves where the checks are read" "pwd=$(cat "$tmp/gh-pwd") args=$(cat "$tmp/gh-args")"; fi
+
+mkdir -p "$repo/sub"
+mc "cd sub; gh pr merge 3"
+if [[ "$(cat "$tmp/gh-pwd")" == "$repo/sub" ]]; then pass "a relative cd is resolved from the cwd"; else fail "a relative cd is resolved from the cwd" "pwd=$(cat "$tmp/gh-pwd")"; fi
+
 fake_gh 1 "build fail"
+mc "cd '$other' && gh pr merge 14"
+if [[ $code == 1 ]]; then pass "a failing check in the other repository is refused"; else fail "a failing check in the other repository is refused" "code=$code out=$out"; fi
+
+fake_gh 1 "GraphQL: Could not resolve to a PullRequest with the number of 14. (repository.pullRequest)"
+mc 'gh pr merge 14'
+if [[ $code == 1 && "$out" == *"Name its repository with -R"* && "$out" != *"checks failed"* ]]; then pass "a PR gh can't find here is refused with how to name its repository"; else fail "a PR gh can't find here is refused with how to name its repository" "code=$code out=$out"; fi
+
 mc 'gh pr view 12'
 if [[ $code == 0 ]]; then pass "other gh commands are not checked"; else fail "other gh commands are not checked" "code=$code out=$out"; fi
 rm "$bin/gh"
