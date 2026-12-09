@@ -11,13 +11,6 @@
 
 O love é um plugin do [Claude Code](https://code.claude.com/docs/pt/overview) para desenvolver software com agentes. Você aprova uma spec curta, o Claude implementa em passos pequenos, com teste, e abre o pull request. As verificações rodam a cada edição e a cada commit, e o que está pronto pode ir para bots.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/tree-dark.png">
-    <img src="docs/tree-light.png" width="409" alt="Os arquivos que o love instala, como o tree mostra">
-  </picture>
-</p>
-
 ## O que você precisa
 
 - Linux
