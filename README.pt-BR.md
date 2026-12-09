@@ -91,11 +91,11 @@ chmod 600 ~/.config/love/bot.env
 | Quando | O que acontece |
 |---|---|
 | Depois de cada edição | O arquivo é formatado |
-| Antes de cada commit | Rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` |
+| Antes de cada commit | Rodam tipos, lint e os testes do que mudou, o gitleaks procura segredos, código não entra direto na main, uma spec precisa ter suas seções e um comando Verify por fatia, e um teste C# que já existe não pode ser removido, pulado ou alterado sem uma linha `Test-change:` |
 | No fim de cada resposta | A mesma verificação roda no que ficou sem commit |
 | Antes do merge | O merge espera o CI passar |
 
-Uma verificação que falha barra o commit, e o Claude corrige a causa. As verificações ficam no `scripts/gate.sh` do projeto, e o CI roda o mesmo script com `--all`.
+Uma verificação que falha barra o commit, e o Claude corrige a causa. As verificações de commit são git hooks em `.githooks/` do projeto, então também rodam a partir de um terminal ou de outro agente, e `--no-verify` é recusado. As verificações em si ficam no `scripts/gate.sh`, e o CI roda o mesmo script com `--all`.
 
 ## O que ele adiciona ao projeto
 
@@ -106,6 +106,7 @@ Uma verificação que falha barra o commit, e o Claude corrige a causa. As verif
 | `docs/specs/` | As specs em andamento. O `/wrap` passa cada uma para o `PROJECT.md` |
 | `REVIEW.md` | O que o `/code-review` confere além de bugs |
 | `scripts/gate.sh` e `scripts/format.sh` | As verificações e os formatadores |
+| `.githooks/` | As verificações de commit, ligadas em cada clone com `git config core.hooksPath .githooks` |
 | `.claude/` | Permissões, configuração do plugin e regras para testes e interface |
 | `.github/workflows/ci.yml` | O CI |
 | `.love/bot/` | O container dos bots, se você usar |

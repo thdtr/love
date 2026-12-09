@@ -18,37 +18,9 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git commit *)",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/secrets.sh\"",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/pre-bash.sh\"",
             "timeout": 60,
             "onFailure": "block"
-          },
-          {
-            "type": "command",
-            "if": "Bash(git commit *)",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/main-guard.sh\"",
-            "timeout": 30,
-            "onFailure": "block"
-          },
-          {
-            "type": "command",
-            "if": "Bash(git commit *)",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/test-guard.sh\"",
-            "timeout": 30,
-            "onFailure": "block"
-          },
-          {
-            "type": "command",
-            "if": "Bash(git commit *)",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh\"",
-            "timeout": 300,
-            "statusMessage": "love: quick gate"
-          },
-          {
-            "type": "command",
-            "if": "Bash(gh pr merge *)",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/merge-guard.sh\"",
-            "timeout": 60
           }
         ]
       }
@@ -58,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh\"",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/stop-gate.sh\"",
             "timeout": 300,
             "statusMessage": "love: quick gate"
           }

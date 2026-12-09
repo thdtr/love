@@ -28,6 +28,10 @@ cat > .claude/settings.json <<'J'
 J
 printf '#!/usr/bin/env bash\nexit 0\n' > scripts/gate.sh
 printf '#!/usr/bin/env bash\nexit 0\n' > scripts/format.sh
+mkdir -p .githooks
+printf '#!/usr/bin/env bash\nexit 0\n' > .githooks/pre-commit
+printf '#!/usr/bin/env bash\nexit 0\n' > .githooks/commit-msg
+chmod +x scripts/*.sh .githooks/*
 cat > docs/PROJECT.md <<'J'
 # Shop
 

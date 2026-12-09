@@ -16,7 +16,7 @@ Target: $ARGUMENTS
 
 ## 1. Bug, root cause before any edit
 
-1. Reproduce it with a test that fails with the symptom, or with the command that shows it. In a project without tests, reproduce it through the command or the running app (the `run` skill) and write a test that pins the current behavior when you can. Without a reproduction, don't fix anything. Say what's missing to reproduce it.
+1. Reproduce it with a test that fails with the symptom, or with the command that shows it. For a failing CI run, start from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ci-log.sh" [run id]`. In a project without tests, reproduce it through the command or the running app (the `run` skill) and write a test that pins the current behavior when you can. Without a reproduction, don't fix anything. Say what's missing to reproduce it.
 2. Find it by reading the code along the symptom's path. Use Explore for a broad search.
 3. State the cause in 1 to 3 lines, with `file:line` and why it produces the symptom. Then fix it, unless the fix touches Do not touch in `AGENTS.md` or changes a public contract. In that case ask with AskUserQuestion first.
 4. Fix the cause, not the symptom. No silenced errors, `as any`, `@ts-ignore`, skipped tests or loosened assertions.

@@ -1,24 +1,17 @@
 # Inbox
 
-Show everything that waits for the user in one message, then resolve it in batches. Skip any section that's empty, without comment.
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/inbox.sh"`. It gathers everything that waits for the user in one call and leaves out empty sections. Don't run the `gh` commands it already ran. Show its result in one message, as short numbered lists with links, then resolve it in batches.
 
-## Without GitHub
+## Mode: local
 
-If there's no GitHub remote or `gh` fails, list the local `feat/*` and `fix/*` branches, with each spec's checked and total slices, and the goals in Direction of `docs/PROJECT.md` that have no branch. Ask which one to pick up and stop.
+No GitHub remote, or `gh` isn't logged in. It lists the local `feat/*` and `fix/*` branches with each spec's checked and total slices, and the goals in Direction. Ask which one to pick up, a branch or a goal with no branch, and stop.
 
-## With GitHub
+## Mode: GitHub
 
-Gather these with `gh`.
+Work through the sections in this order, with AskUserQuestion, up to 4 questions per call.
 
-1. Decisions. `gh issue list --label needs-decision --state open --json number,title`, and for each one the last comment (`gh issue view <n> --comments`), which holds the question and the recommended answer.
-2. PRs to review. `gh pr list --state open --json number,title,headRefName,isDraft,statusCheckRollup,url`. For each, the check state (passing, running, failing) and the Risk line of its body.
-3. Counts of issues labeled `ready` and `building`.
-4. Goals in Direction of `docs/PROJECT.md` with no open issue.
-
-Show them as short lists with numbers and links. Then work through them in this order, with AskUserQuestion, up to 4 questions per call.
-
-1. Each decision, with the recommended answer as the first option. Post the answer as a comment on the issue, then move the label from `needs-decision` to `ready`.
-2. Each PR with every check passing. Options are merge now, I'll review it first, and send it back. Merge with `gh pr merge <n> --squash --delete-branch`. Send it back by asking what to change, posting that as a comment on its issue and moving the issue label to `ready`.
-3. Failing PRs. Offer to fix one now with `/fix`.
-4. With `ready` issues and fewer than 3 `building`, offer `/bot`.
-5. Offer to spec the next goal or a free issue.
+1. Decisions. Each one comes with its question, the issue's last comment. Offer the recommended answer as the first option. Post the answer as a comment on the issue, then move the label from `needs-decision` to `ready`.
+2. Pull requests marked `[passing]`. Options are merge now, I'll review it first, and send it back. Merge with `gh pr merge <n> --squash --delete-branch`. Send it back by asking what to change, posting that as a comment on its issue and moving the issue label to `ready`.
+3. Pull requests marked `[failing]`. Offer to fix one now with `/fix`.
+4. With `ready` issues and fewer than 3 `building` on the Board line, offer `/bot`.
+5. Offer to spec the next goal in Direction without an open issue, or an issue without a label.
