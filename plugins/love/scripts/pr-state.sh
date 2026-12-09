@@ -60,9 +60,9 @@ gate_passed=0
 if [[ "$kind" == feat ]]; then
   if [[ -f "$spec" ]]; then
     echo "spec: $spec"
-    read -r done total < <(awk '/^## /{on = ($0 ~ /^## Slices/); next} on && /^- \[[xX]\] done/{d++} on && /^- \[[ xX]\] done/{t++} END{print d+0, t+0}' "$spec")
-    echo "slices: $done/$total checked"
-    ((total && done == total)) || next+=("Finish the slices with build, then come back.")
+    read -r checked total < <(awk '/^## /{on = ($0 ~ /^## Slices/); next} on && /^- \[[xX]\] done/{d++} on && /^- \[[ xX]\] done/{t++} END{print d+0, t+0}' "$spec")
+    echo "slices: $checked/$total checked"
+    ((total && checked == total)) || next+=("Finish the slices with build, then come back.")
     issue="$(sed -n 's/^Issue:[[:space:]]*#\([0-9][0-9]*\).*/\1/p' "$spec" | head -1)"
     review="$(awk '/^## /{on = ($0 ~ /^## Review/); next} on && NF {print; exit}' "$spec")"
     review_sha="$(grep -oE '\b[0-9a-f]{7,40}\b' <<<"$review" | head -1)"

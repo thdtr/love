@@ -19,9 +19,6 @@ fail() {
   echo "     $2"
   failures=$((failures + 1))
 }
-check() { # name, condition result (0 = pass), detail
-  if [[ "$2" == 0 ]]; then pass "$1"; else fail "$1" "$3"; fi
-}
 
 new_repo() {
   repo="$tmp/repo-$RANDOM$RANDOM"
@@ -72,31 +69,31 @@ git -C "$repo" switch -qc feat/x
 echo 'x = 1' >"$repo/app.py"
 git -C "$repo" add app.py
 CHECK=false commit -m x
-check "a failed quick gate blocks the commit" "$([[ $code != 0 && "$err" == *"Quick gate failed"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *"Quick gate failed"* ]]; then pass "a failed quick gate blocks the commit"; else fail "a failed quick gate blocks the commit" "code=$code err=$err"; fi
 
 CHECK='echo "$LOVE_CHANGED" >'"$tmp/changed" commit -m x
-check "the quick gate gets the changed files in LOVE_CHANGED and lets the commit through" "$([[ $code == 0 && "$(cat "$tmp/changed")" == "app.py" ]]; echo $?)" "code=$code changed=$(cat "$tmp/changed") err=$err"
+if [[ $code == 0 && "$(cat "$tmp/changed")" == "app.py" ]]; then pass "the quick gate gets the changed files in LOVE_CHANGED and lets the commit through"; else fail "the quick gate gets the changed files in LOVE_CHANGED and lets the commit through" "code=$code changed=$(cat "$tmp/changed") err=$err"; fi
 
 echo 'y = 2' >"$repo/lib.py"
 : >"$tmp/runs"
 CHECK="echo run >>'$tmp/runs'" gate
 CHECK="echo run >>'$tmp/runs'" gate
-check "a passing state is not run again" "$([[ $code == 0 && $(wc -l <"$tmp/runs") == 1 ]]; echo $?)" "code=$code runs=$(wc -l <"$tmp/runs")"
+if [[ $code == 0 && $(wc -l <"$tmp/runs") == 1 ]]; then pass "a passing state is not run again"; else fail "a passing state is not run again" "code=$code runs=$(wc -l <"$tmp/runs")"; fi
 
 reset_gate
 CHECK=false gate
 CHECK=false gate --repeat-ok
-check "--repeat-ok lets the same failure through" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "--repeat-ok lets the same failure through"; else fail "--repeat-ok lets the same failure through" "code=$code err=$err"; fi
 
 echo 'y = 3' >"$repo/lib.py"
 CHECK=false gate --repeat-ok
-check "--repeat-ok still stops a new failure" "$([[ $code == 1 ]]; echo $?)" "code=$code"
+if [[ $code == 1 ]]; then pass "--repeat-ok still stops a new failure"; else fail "--repeat-ok still stops a new failure" "code=$code"; fi
 
 new_repo
 echo 'x = 1' >"$repo/app.py"
 err="$(cd "$repo" && bash "$githooks/lib/quick-gate.sh" 2>&1)"
 code=$?
-check "without scripts/gate.sh the quick gate does nothing" "$([[ $code == 0 && -z "$err" ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 && -z "$err" ]]; then pass "without scripts/gate.sh the quick gate does nothing"; else fail "without scripts/gate.sh the quick gate does nothing" "code=$code err=$err"; fi
 
 bytes() { head -c "$1" /dev/zero | tr '\0' x; }
 
@@ -106,13 +103,13 @@ bytes 6001 >"$repo/AGENTS.md"
 bytes 16000 >"$repo/docs/PROJECT.md"
 bytes 90000 >"$repo/PROJECT.md"
 gate
-check "AGENTS.md over 6000 bytes fails, PROJECT.md at its limit and other files pass" "$([[ $code == 1 && "$err" == *"AGENTS.md has 6001 bytes"* && "$err" != *"PROJECT.md has"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 1 && "$err" == *"AGENTS.md has 6001 bytes"* && "$err" != *"PROJECT.md has"* ]]; then pass "AGENTS.md over 6000 bytes fails, PROJECT.md at its limit and other files pass"; else fail "AGENTS.md over 6000 bytes fails, PROJECT.md at its limit and other files pass" "code=$code err=$err"; fi
 
 new_project
 mkdir -p "$repo/docs/specs"
 bytes 16001 >"$repo/docs/specs/big.md"
 gate
-check "a spec over 16000 bytes fails" "$([[ $code == 1 && "$err" == *"docs/specs/big.md has 16001 bytes, the limit is 16000"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 1 && "$err" == *"docs/specs/big.md has 16001 bytes, the limit is 16000"* ]]; then pass "a spec over 16000 bytes fails"; else fail "a spec over 16000 bytes fails" "code=$code err=$err"; fi
 
 # pre-commit: spec shape
 
@@ -153,18 +150,18 @@ mkdir -p "$repo/docs/specs"
 good_spec >"$repo/docs/specs/wishlist.md"
 git -C "$repo" add -A
 commit -m "docs: spec wishlist"
-check "a well-formed spec commits" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "a well-formed spec commits"; else fail "a well-formed spec commits" "code=$code err=$err"; fi
 
 good_spec | sed '/^- Verify/d; s/^Branch: .*/Branch: feat\/other/' >"$repo/docs/specs/wishlist.md"
 git -C "$repo" add -A
 commit -m "docs: break it"
-check "a slice without Verify or a wrong Branch line blocks the commit" "$([[ $code != 0 && "$err" == *'has no "- Verify'* && "$err" == *"Branch: feat/wishlist"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *'has no "- Verify'* && "$err" == *"Branch: feat/wishlist"* ]]; then pass "a slice without Verify or a wrong Branch line blocks the commit"; else fail "a slice without Verify or a wrong Branch line blocks the commit" "code=$code err=$err"; fi
 
 good_spec | sed '/^## Out of scope/d; /^## Risks/d' >"$repo/docs/specs/wishlist.md"
 printf '### 2. List them\n\n- [ ] done\n- [x] done\n- Verify: `pnpm test list`\n' >>"$repo/docs/specs/wishlist.md"
 git -C "$repo" add -A
 commit -m "docs: break it"
-check "a missing section and a slice with two boxes block the commit" "$([[ $code != 0 && "$err" == *'no "## Out of scope" section'* && "$err" == *'needs one "- [ ] done" line, it has 2'* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *'no "## Out of scope" section'* && "$err" == *'needs one "- [ ] done" line, it has 2'* ]]; then pass "a missing section and a slice with two boxes block the commit"; else fail "a missing section and a slice with two boxes block the commit" "code=$code err=$err"; fi
 
 # pre-commit: formatting
 
@@ -175,20 +172,20 @@ printf 'y  =  2\n' >"$repo/lib.py"
 git -C "$repo" add app.py
 squeeze='f="$1"; sed -i "s/  */ /g" "$f"'
 LOVE_FORMAT="$squeeze" gate
-check "the quick gate formats every changed file" "$([[ $code == 0 && "$(cat "$repo/app.py")" == "x = 1" && "$(cat "$repo/lib.py")" == "y = 2" ]]; echo $?)" "code=$code app=$(cat "$repo/app.py") lib=$(cat "$repo/lib.py")"
-check "a fully staged file is staged again after formatting" "$([[ "$(git -C "$repo" show :app.py)" == "x = 1" ]]; echo $?)" "index=$(git -C "$repo" show :app.py)"
-check "an unstaged file stays unstaged" "$(! git -C "$repo" ls-files --error-unmatch lib.py >/dev/null 2>&1; echo $?)" "lib.py was added"
+if [[ $code == 0 && "$(cat "$repo/app.py")" == "x = 1" && "$(cat "$repo/lib.py")" == "y = 2" ]]; then pass "the quick gate formats every changed file"; else fail "the quick gate formats every changed file" "code=$code app=$(cat "$repo/app.py") lib=$(cat "$repo/lib.py")"; fi
+if [[ "$(git -C "$repo" show :app.py)" == "x = 1" ]]; then pass "a fully staged file is staged again after formatting"; else fail "a fully staged file is staged again after formatting" "index=$(git -C "$repo" show :app.py)"; fi
+if ! git -C "$repo" ls-files --error-unmatch lib.py >/dev/null 2>&1; then pass "an unstaged file stays unstaged"; else fail "an unstaged file stays unstaged" "lib.py was added"; fi
 
 reset_gate
 printf 'z  =  1\n' >"$repo/new.py"
 git -C "$repo" add new.py
 printf 'z  =  1\nw  =  2\n' >"$repo/new.py"
 LOVE_FORMAT="$squeeze" gate
-check "a partly staged file keeps its staged version" "$([[ "$(git -C "$repo" show :new.py)" == "z  =  1" ]]; echo $?)" "index=$(git -C "$repo" show :new.py)"
+if [[ "$(git -C "$repo" show :new.py)" == "z  =  1" ]]; then pass "a partly staged file keeps its staged version"; else fail "a partly staged file keeps its staged version" "index=$(git -C "$repo" show :new.py)"; fi
 
 reset_gate
 LOVE_FORMAT='echo boom >&2; exit 1' gate
-check "a formatter failure doesn't fail the gate" "$([[ $code == 0 && -z "$err" ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 && -z "$err" ]]; then pass "a formatter failure doesn't fail the gate"; else fail "a formatter failure doesn't fail the gate" "code=$code err=$err"; fi
 
 # pre-commit: main guard
 
@@ -196,28 +193,28 @@ new_project
 echo 'x = 1' >"$repo/app.py"
 git -C "$repo" add app.py
 commit -m x
-check "code committed on main is blocked" "$([[ $code != 0 && "$err" == *"these files are code"*"app.py"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *"these files are code"*"app.py"* ]]; then pass "code committed on main is blocked"; else fail "code committed on main is blocked" "code=$code err=$err"; fi
 
 git -C "$repo" reset -q
 echo more >>"$repo/README.md"
 git -C "$repo" add README.md
 commit -m docs
-check "docs committed on main pass" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "docs committed on main pass"; else fail "docs committed on main pass" "code=$code err=$err"; fi
 
 git -C "$repo" add app.py
 git -C "$repo" -c core.hooksPath=/dev/null commit -qm sneak
 echo 'x = 2' >"$repo/app.py"
 commit -am x
-check "git commit -a on main with modified code is blocked" "$([[ $code != 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 ]]; then pass "git commit -a on main with modified code is blocked"; else fail "git commit -a on main with modified code is blocked" "code=$code err=$err"; fi
 
 git -C "$repo" switch -qc feat/x
 commit -am x
-check "code committed on a branch passes" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "code committed on a branch passes"; else fail "code committed on a branch passes" "code=$code err=$err"; fi
 
 git -C "$repo" switch -q main
 git -C "$repo" merge -q --squash feat/x >/dev/null 2>&1
 commit -m "feat: x"
-check "finishing a squash merge on main passes" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "finishing a squash merge on main passes"; else fail "finishing a squash merge on main passes" "code=$code err=$err"; fi
 
 # pre-commit: secrets
 
@@ -230,7 +227,7 @@ new_project
 echo 'token = 1' >>"$repo/README.md"
 git -C "$repo" add -A
 PATH="$bin:$PATH" commit -m x
-check "a secret blocks the commit and gitleaks' output is shown" "$([[ $code != 0 && "$err" == *"gitleaks found"*"leak found"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *"gitleaks found"*"leak found"* ]]; then pass "a secret blocks the commit and gitleaks' output is shown"; else fail "a secret blocks the commit and gitleaks' output is shown" "code=$code err=$err"; fi
 rm "$bin/gitleaks"
 
 # pre-commit: your own hooks run after love's
@@ -240,7 +237,7 @@ printf '#!/usr/bin/env bash\necho local ran >&2; exit 1\n' >"$repo/.githooks/pre
 chmod +x "$repo/.githooks/pre-commit.local"
 echo more >>"$repo/README.md"
 commit -am x
-check "pre-commit.local runs and can block" "$([[ $code != 0 && "$err" == *"local ran"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *"local ran"* ]]; then pass "pre-commit.local runs and can block"; else fail "pre-commit.local runs and can block" "code=$code err=$err"; fi
 
 # commit-msg: test guard
 
@@ -268,10 +265,10 @@ reset_repo() { git -C "$repo" reset -q --hard && git -C "$repo" clean -qfd; }
 sed -i '/Price.Of(2)/d' "$tests_file"
 git -C "$repo" add -A
 commit -m "feat: x"
-check "a removed assert blocks the commit" "$([[ $code != 0 && "$err" == *"PriceTests.cs: 1 line(s) removed or changed"* && "$err" == *"Test-change:"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *"PriceTests.cs: 1 line(s) removed or changed"* && "$err" == *"Test-change:"* ]]; then pass "a removed assert blocks the commit"; else fail "a removed assert blocks the commit" "code=$code err=$err"; fi
 
 commit -m "feat: x" -m "Test-change: Of(2) is no longer supported, see the spec"
-check "a Test-change line lets it through" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "a Test-change line lets it through"; else fail "a Test-change line lets it through" "code=$code err=$err"; fi
 
 reset_repo
 git -C "$repo" reset -q --hard HEAD~1
@@ -279,27 +276,27 @@ sed -i '/Price.Of(2)/d' "$tests_file"
 git -C "$repo" add -A
 printf 'refactor: rename\n\nTest-change: renamed\n' >"$tmp/msg.txt"
 commit -F "$tmp/msg.txt"
-check "a Test-change line in a -F file lets it through" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "a Test-change line in a -F file lets it through"; else fail "a Test-change line in a -F file lets it through" "code=$code err=$err"; fi
 
 git -C "$repo" reset -q --hard HEAD~1
 sed -i '/Price.Of(2)/d' "$tests_file"
 git -C "$repo" add -A
 commit -m "x" -m "Test-change: "
-check "an empty Test-change line doesn't count" "$([[ $code != 0 ]]; echo $?)" "code=$code"
+if [[ $code != 0 ]]; then pass "an empty Test-change line doesn't count"; else fail "an empty Test-change line doesn't count" "code=$code"; fi
 
 reset_repo
 sed -i 's/^}$/    [Fact]\n    public void Keeps_zero() => Assert.Equal(0, Price.Of(0));\n}/' "$tests_file"
 printf 'public static class Tax { public static int Of(int x) => x; }\n' >"$repo/src/Shop/Tax.cs"
 git -C "$repo" add -A
 commit -m "feat: b"
-check "new tests in an existing file pass" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "new tests in an existing file pass"; else fail "new tests in an existing file pass" "code=$code err=$err"; fi
 
 for marker in '[Fact(Skip = "flaky")]' '[Theory(Explicit = true)]' 'Assert.Skip("later");' 'new TheoryDataRow<int>(1).WithSkip("later");'; do
   reset_repo
   printf 'public sealed class NewTests\n{\n    %s\n    public void A() { }\n}\n' "$marker" >"$repo/tests/Shop.Tests/NewTests.cs"
   git -C "$repo" add -A
   commit -m x
-  check "$marker blocks the commit" "$([[ $code != 0 && "$err" == *"NewTests.cs: skip added"* ]]; echo $?)" "code=$code err=$err"
+  if [[ $code != 0 && "$err" == *"NewTests.cs: skip added"* ]]; then pass "$marker blocks the commit"; else fail "$marker blocks the commit" "code=$code err=$err"; fi
 done
 
 reset_repo
@@ -318,38 +315,38 @@ public sealed class EnvTests
 CS
 git -C "$repo" add -A
 commit -m x
-check "conditional skips and LINQ Skip pass" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "conditional skips and LINQ Skip pass"; else fail "conditional skips and LINQ Skip pass" "code=$code err=$err"; fi
 
 reset_repo
 git -C "$repo" rm -q tests/Shop.Tests/OldTests.cs
 commit -m x
-check "a deleted test file blocks the commit" "$([[ $code != 0 && "$err" == *"OldTests.cs: deleted"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 && "$err" == *"OldTests.cs: deleted"* ]]; then pass "a deleted test file blocks the commit"; else fail "a deleted test file blocks the commit" "code=$code err=$err"; fi
 
 reset_repo
 printf 'public static class Price { public static int Of(int x) => x + 0; }\n' >"$repo/src/Shop/Price.cs"
 git -C "$repo" add -A
 commit -m x
-check "code changes alone pass" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "code changes alone pass"; else fail "code changes alone pass" "code=$code err=$err"; fi
 
 reset_repo
 sed -i 's/^        Assert.Equal(1/\tAssert.Equal(1/' "$tests_file"
 git -C "$repo" add -A
 commit -m x
-check "whitespace changes in a test pass" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "whitespace changes in a test pass"; else fail "whitespace changes in a test pass" "code=$code err=$err"; fi
 
 reset_repo
 sed -i 's/Assert.Equal(2, Price.Of(2))/Assert.Equal(3, Price.Of(2))/' "$tests_file"
 commit -am x
-check "git commit -a sees an unstaged expected value change" "$([[ $code != 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code != 0 ]]; then pass "git commit -a sees an unstaged expected value change"; else fail "git commit -a sees an unstaged expected value change" "code=$code err=$err"; fi
 
 commit -m x --allow-empty
-check "without -a only staged changes count" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "without -a only staged changes count"; else fail "without -a only staged changes count" "code=$code err=$err"; fi
 
 commit -am "change" -m "Test-change: x"
 echo '// note' >>"$repo/src/Shop/Price.cs"
 git -C "$repo" add -A
 commit --amend --no-edit
-check "amending a commit that has a Test-change line passes" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "amending a commit that has a Test-change line passes"; else fail "amending a commit that has a Test-change line passes" "code=$code err=$err"; fi
 
 git -C "$repo" switch -qc feat/y
 sed -i '/Price.Of(1)/d' "$tests_file"
@@ -357,7 +354,7 @@ commit -am "y" -m "Test-change: y"
 git -C "$repo" switch -q feat/x
 err="$(git -C "$repo" merge -q --no-ff -m "Merge feat/y" feat/y 2>&1)"
 code=$?
-check "merging a branch whose test changes were already accepted passes" "$([[ $code == 0 ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 ]]; then pass "merging a branch whose test changes were already accepted passes"; else fail "merging a branch whose test changes were already accepted passes" "code=$code err=$err"; fi
 
 # commit-check.sh
 
@@ -369,36 +366,36 @@ cc() { # command. Sets code, out.
 new_project
 for cmd in 'git commit --no-verify -m x' 'git commit -nm x' 'git add -A && git commit -an -m x' 'git merge --no-verify feat/x'; do
   cc "$cmd"
-  check "refuses: $cmd" "$([[ $code == 1 && "$out" == *"--no-verify"* ]]; echo $?)" "code=$code out=$out"
+  if [[ $code == 1 && "$out" == *"--no-verify"* ]]; then pass "refuses: $cmd"; else fail "refuses: $cmd" "code=$code out=$out"; fi
 done
 for cmd in 'git -c core.hooksPath=/dev/null commit -m x' 'git config core.hooksPath .husky' 'git config --unset core.hooksPath' 'git config core.hookspath ""'; do
   cc "$cmd"
-  check "refuses: $cmd" "$([[ $code == 1 && "$out" == *"core.hooksPath"* ]]; echo $?)" "code=$code out=$out"
+  if [[ $code == 1 && "$out" == *"core.hooksPath"* ]]; then pass "refuses: $cmd"; else fail "refuses: $cmd" "code=$code out=$out"; fi
 done
 for cmd in 'git config core.hooksPath .githooks' 'git commit -m "feat: x"' 'git status' 'git commit -m "fix: none"'; do
   cc "$cmd"
-  check "allows: $cmd" "$([[ $code == 0 ]]; echo $?)" "code=$code out=$out"
+  if [[ $code == 0 ]]; then pass "allows: $cmd"; else fail "allows: $cmd" "code=$code out=$out"; fi
 done
 
 git -C "$repo" config --unset core.hooksPath
 cc 'git commit -m x'
-check "a commit with the hooks off is refused with the command that turns them on" "$([[ $code == 1 && "$out" == *"git config core.hooksPath .githooks"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"git config core.hooksPath .githooks"* ]]; then pass "a commit with the hooks off is refused with the command that turns them on"; else fail "a commit with the hooks off is refused with the command that turns them on" "code=$code out=$out"; fi
 
 git -C "$repo" config core.hooksPath .githooks
 chmod -x "$repo/.githooks/commit-msg"
 cc 'git commit -m x'
-check "a hook that isn't executable is refused" "$([[ $code == 1 && "$out" == *"chmod +x .githooks/commit-msg"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"chmod +x .githooks/commit-msg"* ]]; then pass "a hook that isn't executable is refused"; else fail "a hook that isn't executable is refused" "code=$code out=$out"; fi
 
 new_repo
 mkdir -p "$repo/scripts" "$repo/.claude"
 touch "$repo/AGENTS.md" "$repo/scripts/gate.sh"
 echo '{"env": {"LOVE_GATE": "scripts/gate.sh"}}' >"$repo/.claude/settings.json"
 cc 'git commit -m x'
-check "a project set up by an older love is sent to /kickoff" "$([[ $code == 1 && "$out" == *"/kickoff"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"/kickoff"* ]]; then pass "a project set up by an older love is sent to /kickoff"; else fail "a project set up by an older love is sent to /kickoff" "code=$code out=$out"; fi
 
 new_repo
 cc 'git commit -m x'
-check "a repository without love is left alone" "$([[ $code == 0 ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 ]]; then pass "a repository without love is left alone"; else fail "a repository without love is left alone" "code=$code out=$out"; fi
 
 # merge-check.sh
 
@@ -410,23 +407,23 @@ mc() { out="$(PATH="$bin:$PATH" bash "$scripts/merge-check.sh" "$repo" "$1")"; c
 
 fake_gh 0 "all checks passed"
 mc 'gh pr merge 12 --squash --delete-branch'
-check "a merge with every check green passes" "$([[ $code == 0 && "$(cat "$tmp/gh-args")" == "pr checks 12" ]]; echo $?)" "code=$code args=$(cat "$tmp/gh-args")"
+if [[ $code == 0 && "$(cat "$tmp/gh-args")" == "pr checks 12" ]]; then pass "a merge with every check green passes"; else fail "a merge with every check green passes" "code=$code args=$(cat "$tmp/gh-args")"; fi
 
 fake_gh 8 "build pending"
 mc 'gh pr merge --squash'
-check "a merge with a running check is refused" "$([[ $code == 1 && "$out" == *"still running"* && "$(cat "$tmp/gh-args")" == "pr checks" ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"still running"* && "$(cat "$tmp/gh-args")" == "pr checks" ]]; then pass "a merge with a running check is refused"; else fail "a merge with a running check is refused" "code=$code out=$out"; fi
 
 fake_gh 1 "build fail"
 mc 'gh pr merge 12 --squash'
-check "a merge with a failing check is refused" "$([[ $code == 1 && "$out" == *"failed"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"failed"* ]]; then pass "a merge with a failing check is refused"; else fail "a merge with a failing check is refused" "code=$code out=$out"; fi
 
 fake_gh 1 "no checks reported on the 'x' branch"
 mc 'gh pr merge 12'
-check "a repository with no checks can merge" "$([[ $code == 0 ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 ]]; then pass "a repository with no checks can merge"; else fail "a repository with no checks can merge" "code=$code out=$out"; fi
 
 fake_gh 1 "build fail"
 mc 'gh pr view 12'
-check "other gh commands are not checked" "$([[ $code == 0 ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 ]]; then pass "other gh commands are not checked"; else fail "other gh commands are not checked" "code=$code out=$out"; fi
 rm "$bin/gh"
 
 # Claude Code adapters
@@ -444,27 +441,27 @@ adapter() { # script, stdin. Sets code, out, err.
 
 new_project
 adapter pre-bash.sh "$(payload PreToolUse Finished. false 'git commit --no-verify -m x')"
-check "pre-bash.sh refuses with exit 2 and the reason on stderr" "$([[ $code == 2 && "$err" == *"--no-verify"* ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 2 && "$err" == *"--no-verify"* ]]; then pass "pre-bash.sh refuses with exit 2 and the reason on stderr"; else fail "pre-bash.sh refuses with exit 2 and the reason on stderr" "code=$code err=$err"; fi
 
 adapter pre-bash.sh "$(payload PreToolUse Finished. false 'ls')"
-check "pre-bash.sh lets other commands through" "$([[ $code == 0 && -z "$err" ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 && -z "$err" ]]; then pass "pre-bash.sh lets other commands through"; else fail "pre-bash.sh lets other commands through" "code=$code err=$err"; fi
 
 git -C "$repo" switch -qc feat/x
 echo 'x = 1' >"$repo/app.py"
 CHECK=false adapter stop-gate.sh "$(payload Stop)"
-check "stop-gate.sh sends a failed gate back as additionalContext" "$([[ $code == 0 && "$out" == *additionalContext*"Quick gate failed"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 && "$out" == *additionalContext*"Quick gate failed"* ]]; then pass "stop-gate.sh sends a failed gate back as additionalContext"; else fail "stop-gate.sh sends a failed gate back as additionalContext" "code=$code out=$out"; fi
 
 CHECK=false adapter stop-gate.sh "$(payload Stop Finished. true)"
-check "the same failure after a block lets the turn end" "$([[ $code == 0 && -z "$out" ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 && -z "$out" ]]; then pass "the same failure after a block lets the turn end"; else fail "the same failure after a block lets the turn end" "code=$code out=$out"; fi
 
 reset_gate
 CHECK=false adapter stop-gate.sh "$(payload Stop 'Which one do you want?')"
-check "a turn ending in a question is not gated" "$([[ $code == 0 && -z "$out" ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 && -z "$out" ]]; then pass "a turn ending in a question is not gated"; else fail "a turn ending in a question is not gated" "code=$code out=$out"; fi
 
 new_repo
 echo 'x = 1' >"$repo/app.py"
 adapter stop-gate.sh "$(payload Stop)"
-check "stop-gate.sh does nothing without .githooks" "$([[ $code == 0 && -z "$out" ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 && -z "$out" ]]; then pass "stop-gate.sh does nothing without .githooks"; else fail "stop-gate.sh does nothing without .githooks" "code=$code out=$out"; fi
 
 # format.sh
 
@@ -474,10 +471,10 @@ file_payload="$(jq -cn --arg p "$repo/app.py" '{tool_input: {file_path: $p}}')"
 
 rm -f "$tmp/formatted"
 MARK="$tmp/formatted" LOVE_FORMAT='touch "$MARK"; true' adapter format.sh "$file_payload"
-check "format runs on the edited file" "$([[ $code == 0 && -f "$tmp/formatted" ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 && -f "$tmp/formatted" ]]; then pass "format runs on the edited file"; else fail "format runs on the edited file" "code=$code err=$err"; fi
 
 LOVE_FORMAT='echo boom >&2; exit 1' adapter format.sh "$file_payload"
-check "a formatter failure stays silent" "$([[ $code == 0 && -z "$err" ]]; echo $?)" "code=$code err=$err"
+if [[ $code == 0 && -z "$err" ]]; then pass "a formatter failure stays silent"; else fail "a formatter failure stays silent" "code=$code err=$err"; fi
 
 echo
 if ((failures == 0)); then echo "all passed"; else

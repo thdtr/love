@@ -18,9 +18,6 @@ fail() {
   echo "     $2"
   failures=$((failures + 1))
 }
-check() { # name, condition result (0 = pass), detail
-  if [[ "$2" == 0 ]]; then pass "$1"; else fail "$1" "$3"; fi
-}
 
 new_repo() {
   repo="$tmp/repo-$RANDOM$RANDOM"
@@ -63,26 +60,26 @@ chmod +x "$bin/gh"
 
 new_repo
 run doctor.sh
-check "doctor reports a repository love didn't set up" "$([[ "$out" == *"not set up by love"* && "$out" == *"ok    git"* ]]; echo $?)" "code=$code out=$out"
+if [[ "$out" == *"not set up by love"* && "$out" == *"ok    git"* ]]; then pass "doctor reports a repository love didn't set up"; else fail "doctor reports a repository love didn't set up" "code=$code out=$out"; fi
 
 mkdir -p "$repo/scripts"
 touch "$repo/AGENTS.md"
 printf '#!/usr/bin/env bash\n' >"$repo/scripts/gate.sh"
 chmod +x "$repo/scripts/gate.sh"
 run doctor.sh
-check "doctor sends a project without .githooks to /kickoff" "$([[ $code == 1 && "$out" == *"miss  git hooks: no .githooks/"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"miss  git hooks: no .githooks/"* ]]; then pass "doctor sends a project without .githooks to /kickoff"; else fail "doctor sends a project without .githooks to /kickoff" "code=$code out=$out"; fi
 
 cp -r "$githooks" "$repo/.githooks"
 chmod +x "$repo/.githooks/pre-commit" "$repo/.githooks/commit-msg"
 run doctor.sh
-check "doctor gives the command that turns the hooks on" "$([[ $code == 1 && "$out" == *"git config core.hooksPath .githooks"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"git config core.hooksPath .githooks"* ]]; then pass "doctor gives the command that turns the hooks on"; else fail "doctor gives the command that turns the hooks on" "code=$code out=$out"; fi
 
 run doctor.sh --fix
-check "doctor --fix turns the hooks on" "$([[ "$out" == *"turned on now"* && "$(git -C "$repo" config core.hooksPath)" == .githooks ]]; echo $?)" "code=$code out=$out"
+if [[ "$out" == *"turned on now"* && "$(git -C "$repo" config core.hooksPath)" == .githooks ]]; then pass "doctor --fix turns the hooks on"; else fail "doctor --fix turns the hooks on" "code=$code out=$out"; fi
 
 chmod -x "$repo/.githooks/commit-msg"
 run doctor.sh
-check "doctor reports a hook that isn't executable" "$([[ $code == 1 && "$out" == *"chmod +x .githooks/commit-msg"* ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 1 && "$out" == *"chmod +x .githooks/commit-msg"* ]]; then pass "doctor reports a hook that isn't executable"; else fail "doctor reports a hook that isn't executable" "code=$code out=$out"; fi
 
 # inbox.sh
 
@@ -95,7 +92,7 @@ printf '# Checkout\n\n## Slices\n\n### 1. Cart\n\n- [x] done\n\n### 2. Pay\n\n- 
 git -C "$repo" add -A && git -C "$repo" commit -qm spec
 git -C "$repo" switch -qc fix/typo main
 run inbox.sh
-check "inbox without GitHub lists branches with their slices and the goals" "$([[ "$out" == *"Mode: local"* && "$out" == *"feat/checkout: 1/2 slices done"* && "$out" == *"fix/typo: no spec"* && "$out" == *"- Wishlist"* && "$out" != *"not a goal"* ]]; echo $?)" "out=$out"
+if [[ "$out" == *"Mode: local"* && "$out" == *"feat/checkout: 1/2 slices done"* && "$out" == *"fix/typo: no spec"* && "$out" == *"- Wishlist"* && "$out" != *"not a goal"* ]]; then pass "inbox without GitHub lists branches with their slices and the goals"; else fail "inbox without GitHub lists branches with their slices and the goals" "out=$out"; fi
 
 git -C "$repo" remote add origin https://github.com/acme/shop.git
 cat >"$tmp/gh/issue_list_needs-decision" <<'EOF'
@@ -114,10 +111,10 @@ cat >"$tmp/gh/pr_list" <<'EOF'
 ]
 EOF
 run inbox.sh
-check "inbox shows each decision with its last comment" "$([[ "$out" == *"#4 Refunds"* && "$out" == *"Question: Decision needed: full or partial refunds? Recommended: full."* && "$out" != *"old"* ]]; echo $?)" "out=$out"
-check "inbox gives each PR its check state and Risk line" "$([[ "$out" == *"#7 Wishlist [passing] Risk: low, small u7"* && "$out" == *"#8 Search [failing] Risk: not stated"* && "$out" == *"#11 Tags (draft) [running] Risk: high, auth"* ]]; echo $?)" "out=$out"
-check "inbox counts the board and marks goals that have an issue" "$([[ "$out" == *"ready 2, building 1"* && "$out" == *"- Checkout with card payment (has an open issue)"* && "$out" == *$'\n- Wishlist'* ]]; echo $?)" "out=$out"
-check "inbox lists issues without a board label" "$([[ "$out" == *"#10 Dark mode"* && "$out" != *"#9 Checkout"* ]]; echo $?)" "out=$out"
+if [[ "$out" == *"#4 Refunds"* && "$out" == *"Question: Decision needed: full or partial refunds? Recommended: full."* && "$out" != *"old"* ]]; then pass "inbox shows each decision with its last comment"; else fail "inbox shows each decision with its last comment" "out=$out"; fi
+if [[ "$out" == *"#7 Wishlist [passing] Risk: low, small u7"* && "$out" == *"#8 Search [failing] Risk: not stated"* && "$out" == *"#11 Tags (draft) [running] Risk: high, auth"* ]]; then pass "inbox gives each PR its check state and Risk line"; else fail "inbox gives each PR its check state and Risk line" "out=$out"; fi
+if [[ "$out" == *"ready 2, building 1"* && "$out" == *"- Checkout with card payment (has an open issue)"* && "$out" == *$'\n- Wishlist'* ]]; then pass "inbox counts the board and marks goals that have an issue"; else fail "inbox counts the board and marks goals that have an issue" "out=$out"; fi
+if [[ "$out" == *"#10 Dark mode"* && "$out" != *"#9 Checkout"* ]]; then pass "inbox lists issues without a board label"; else fail "inbox lists issues without a board label" "out=$out"; fi
 
 # pr-state.sh
 
@@ -138,8 +135,8 @@ spec() { # review line
 spec " " ""
 git -C "$repo" add -A && git -C "$repo" commit -qm "feat(wishlist): save"
 run pr-state.sh
-check "pr-state counts slices and asks to finish them" "$([[ "$out" == *"slices: 1/2 checked"* && "$out" == *"next: Finish the slices"* && "$out" == *"issue: #12"* && "$out" == *"review: none"* ]]; echo $?)" "out=$out"
-check "pr-state counts code lines and sees no remote" "$([[ "$out" == *"risk: low, 10 code lines changed"* && "$out" == *"remote: none"* ]]; echo $?)" "out=$out"
+if [[ "$out" == *"slices: 1/2 checked"* && "$out" == *"next: Finish the slices"* && "$out" == *"issue: #12"* && "$out" == *"review: none"* ]]; then pass "pr-state counts slices and asks to finish them"; else fail "pr-state counts slices and asks to finish them" "out=$out"; fi
+if [[ "$out" == *"risk: low, 10 code lines changed"* && "$out" == *"remote: none"* ]]; then pass "pr-state counts code lines and sees no remote"; else fail "pr-state counts code lines and sees no remote" "out=$out"; fi
 
 spec x ""
 git -C "$repo" commit -qam "feat(wishlist): list"
@@ -147,19 +144,19 @@ sha="$(git -C "$repo" rev-parse --short HEAD)"
 spec x "$sha, no blockers, full gate passed"
 git -C "$repo" commit -qam "docs: review"
 run pr-state.sh
-check "a review with no code after it skips the full gate" "$([[ "$out" == *"review: $sha, no code changes after it"* && "$out" == *"full gate: passed at the review"* && "$out" != *"next:"* ]]; echo $?)" "out=$out"
+if [[ "$out" == *"review: $sha, no code changes after it"* && "$out" == *"full gate: passed at the review"* && "$out" != *"next:"* ]]; then pass "a review with no code after it skips the full gate"; else fail "a review with no code after it skips the full gate" "out=$out"; fi
 
 mkdir -p "$repo/src/auth"
 echo x >"$repo/src/auth/login.ts"
 git -C "$repo" add -A && git -C "$repo" commit -qm "feat(wishlist): login"
 run pr-state.sh
-check "code after the review asks for the review again" "$([[ "$out" == *"code changed after it: src/auth/login.ts"* && "$out" == *"full gate: run scripts/gate.sh --all"* && "$out" == *"next: Code changed after the review"* ]]; echo $?)" "out=$out"
-check "an auth path makes the risk high" "$([[ "$out" == *"risk: high, touches src/auth/login.ts"* ]]; echo $?)" "out=$out"
+if [[ "$out" == *"code changed after it: src/auth/login.ts"* && "$out" == *"full gate: run scripts/gate.sh --all"* && "$out" == *"next: Code changed after the review"* ]]; then pass "code after the review asks for the review again"; else fail "code after the review asks for the review again" "out=$out"; fi
+if [[ "$out" == *"risk: high, touches src/auth/login.ts"* ]]; then pass "an auth path makes the risk high"; else fail "an auth path makes the risk high" "out=$out"; fi
 
 git -C "$repo" switch -q main
 echo dirty >>"$repo/README.md"
 run pr-state.sh
-check "pr-state flags the default branch and uncommitted files" "$([[ "$out" == *"next: You're on the default branch"* && "$out" == *"uncommitted: 1 file(s)"* ]]; echo $?)" "out=$out"
+if [[ "$out" == *"next: You're on the default branch"* && "$out" == *"uncommitted: 1 file(s)"* ]]; then pass "pr-state flags the default branch and uncommitted files"; else fail "pr-state flags the default branch and uncommitted files" "out=$out"; fi
 
 # ci-log.sh
 
@@ -178,13 +175,13 @@ echo '{"name": "ci", "url": "https://x/99", "headSha": "abcdef123", "conclusion"
 } >"$tmp/gh/run_log"
 run ci-log.sh
 lines="$(wc -l <<<"$out")"
-check "ci-log keeps the failure and its context, not the noise" "$([[ "$out" == *"== gate / Test"* && "$out" == *"FAIL src/cart.test.ts > adds an item"* && "$out" == *"expected 2, got 3"* && "$out" != *"noise line 100"* && $lines -lt 20 ]]; echo $?)" "lines=$lines out=$out"
-check "ci-log drops step scripts, timestamps and colors" "$([[ "$out" == *"Run scripts/gate.sh --all"* && "$out" != *"error in the script source"* && "$out" != *"2026-12-05T"* && "$out" != *$'\033'* ]]; echo $?)" "out=$out"
-check "ci-log saves the full log under .git/love" "$([[ "$out" == *"full log: $repo/.git/love/ci-99.log (306 lines)"* && -f "$repo/.git/love/ci-99.log" ]]; echo $?)" "out=$out"
+if [[ "$out" == *"== gate / Test"* && "$out" == *"FAIL src/cart.test.ts > adds an item"* && "$out" == *"expected 2, got 3"* && "$out" != *"noise line 100"* && $lines -lt 20 ]]; then pass "ci-log keeps the failure and its context, not the noise"; else fail "ci-log keeps the failure and its context, not the noise" "lines=$lines out=$out"; fi
+if [[ "$out" == *"Run scripts/gate.sh --all"* && "$out" != *"error in the script source"* && "$out" != *"2026-12-05T"* && "$out" != *$'\033'* ]]; then pass "ci-log drops step scripts, timestamps and colors"; else fail "ci-log drops step scripts, timestamps and colors" "out=$out"; fi
+if [[ "$out" == *"full log: $repo/.git/love/ci-99.log (306 lines)"* && -f "$repo/.git/love/ci-99.log" ]]; then pass "ci-log saves the full log under .git/love"; else fail "ci-log saves the full log under .git/love" "out=$out"; fi
 
 echo '[]' >"$tmp/gh/run_list"
 run ci-log.sh
-check "ci-log says when there is no failed run" "$([[ $code == 0 && "$out" == "No failed run on main." ]]; echo $?)" "code=$code out=$out"
+if [[ $code == 0 && "$out" == "No failed run on main." ]]; then pass "ci-log says when there is no failed run"; else fail "ci-log says when there is no failed run" "code=$code out=$out"; fi
 
 echo
 if ((failures == 0)); then echo "all passed"; else
