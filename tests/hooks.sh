@@ -462,6 +462,10 @@ mkdir -p "$repo/sub"
 mc "cd sub; gh pr merge 3"
 if [[ "$(cat "$tmp/gh-pwd")" == "$repo/sub" ]]; then pass "a relative cd is resolved from the cwd"; else fail "a relative cd is resolved from the cwd" "pwd=$(cat "$tmp/gh-pwd")"; fi
 
+mkdir -p "$tmp/home/proj"
+out="$(HOME="$tmp/home" PATH="$bin:$PATH" bash "$scripts/merge-check.sh" "$repo" "cd ~/proj && gh pr merge 3")"
+if [[ "$(cat "$tmp/gh-pwd")" == "$tmp/home/proj" ]]; then pass "a cd to ~/ is resolved from HOME"; else fail "a cd to ~/ is resolved from HOME" "pwd=$(cat "$tmp/gh-pwd")"; fi
+
 fake_gh 1 "build fail"
 mc "cd '$other' && gh pr merge 14"
 if [[ $code == 1 ]]; then pass "a failing check in the other repository is refused"; else fail "a failing check in the other repository is refused" "code=$code out=$out"; fi

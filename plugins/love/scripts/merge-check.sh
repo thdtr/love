@@ -24,7 +24,8 @@ dir="$cwd"
 target="$(grep -oE "(^|[;&|(])[[:space:]]*cd[[:space:]]+('[^']*'|\"[^\"]*\"|[^;&|[:space:]]+)" <<<"$before" | tail -n 1 | sed -E 's/^[;&|(]?[[:space:]]*cd[[:space:]]+//')"
 if [[ -n "$target" ]]; then
   target="${target//[\"\']/}"
-  [[ "$target" == "~" || "$target" == "~/"* ]] && target="$HOME${target#\~}"
+  # A leading ~ arrives as text, since the command never reached a shell.
+  [[ "${target:0:1}" == \~ && ( ${#target} == 1 || "${target:1:1}" == / ) ]] && target="$HOME${target:1}"
   [[ "$target" == /* ]] || target="$cwd/$target"
   dir="$target"
 fi
