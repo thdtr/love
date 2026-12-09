@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: bash tests/hooks.sh
+      - run: bash tests/scripts.sh
       - run: bash tests/templates.sh
 
   lint:
@@ -26,6 +27,9 @@ jobs:
             plugins/love/scripts/*.sh \
             plugins/love/skills/kickoff/templates/*.sh \
             plugins/love/skills/kickoff/templates/bot/*.sh \
+            plugins/love/skills/kickoff/templates/githooks/pre-commit \
+            plugins/love/skills/kickoff/templates/githooks/commit-msg \
+            plugins/love/skills/kickoff/templates/githooks/lib/*.sh \
             tests/*.sh
       - name: JSON
         run: |

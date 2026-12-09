@@ -2,6 +2,33 @@
 
 Each version is the `version` in `plugins/love/.claude-plugin/plugin.json`. Installed copies only update when that number changes.
 
+## 0.5.0 - 2026-12-08
+
+Checks that must hold now live in code instead of in the prompt, and the steps that only gather facts run as one script instead of many tool calls.
+
+### Changed
+
+- The commit checks are git hooks in the project's `.githooks/`: the quick gate, the main branch guard, the secret scan and the C# test guard. They run the same from Claude Code, the Antigravity CLI and a terminal. The test guard reads the real commit message instead of guessing it from the command line.
+- The plugin's hooks keep them on. Commands with `--no-verify`, or that change `core.hooksPath`, are refused, and so is a commit in a love project whose hooks aren't turned on in that clone.
+- `/kickoff` starts from `doctor.sh`, which checks the machine and the project in one call and gives each missing item its install command for the distro.
+- `/spec` with no argument starts from `inbox.sh`, which gathers decisions, pull requests with their checks and Risk line, the board and the goals in one call.
+- `/wrap` starts from `pr-state.sh`: slices, review, whether the full gate can be skipped, risk, issue and the open PR with its checks. When CI fails, `ci-log.sh` prints the lines around each error and saves the full log under `.git/love/`. A 190-line failed log came down to 9 lines with the error.
+- gitleaks' findings are shown whole when a commit is blocked, instead of the last 30 lines.
+
+### Added
+
+- A spec's shape is checked on each commit that changes it: the sections, the `Branch:` line, at least one Done when item, and one box and one Verify command per slice. `/spec` runs the same check before the spec checker.
+- `.githooks/pre-commit.local` and `.githooks/commit-msg.local` run after love's checks, for hooks the project already had.
+- The bot turns on the hooks in its clone.
+
+### Upgrading
+
+- Run `/kickoff` in each project. It offers to add `.githooks/` and turns the hooks on in that clone. Until then, commits in that project are refused with that instruction.
+- A branch started before the upgrade has no `.githooks/`. Run `git merge main` on it before its next commit. A commit there is refused with that instruction.
+- Each new clone needs `git config core.hooksPath .githooks` once. `/kickoff` and `doctor.sh --fix` do it, and a commit without it is refused with the command.
+- A spec in progress that doesn't have the full format is blocked at its next commit until it's fixed. `/kickoff` lists what to fix on each `feat/` branch.
+- Git hooks run inside the shell command, so give `git commit` up to 5 minutes. `AGENTS.md` from the template says so. Add the line to your project's `AGENTS.md`.
+
 ## 0.4.0 - 2026-12-07
 
 Based on the sessions of 15 features built with love: where the tokens went and what each check found.

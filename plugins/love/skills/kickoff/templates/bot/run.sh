@@ -41,6 +41,8 @@ if [[ -f .claude/settings.json ]]; then
   mv /tmp/settings.json .claude/settings.json
   git update-index --skip-worktree .claude/settings.json
 fi
+# The commit checks are git hooks, turned on per clone.
+[[ -d .githooks ]] && git config core.hooksPath .githooks
 git config user.name "love bot"
 git config user.email "love-bot@users.noreply.github.com"
 claude plugin marketplace add thdtr/love >/dev/null

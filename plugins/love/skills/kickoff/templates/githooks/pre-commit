@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# love: runs before every commit, from Claude Code, the Antigravity CLI or a terminal.
+# Turned on per clone with: git config core.hooksPath .githooks
+# Commands of your own go in .githooks/pre-commit.local (executable).
+
+set -uo pipefail
+
+lib="$(dirname "$0")/lib"
+bash "$lib/main-guard.sh" || exit 1
+bash "$lib/secrets.sh" || exit 1
+bash "$lib/quick-gate.sh" || exit 1
+if [[ -x "$0.local" ]]; then "$0.local" "$@" || exit 1; fi
+exit 0

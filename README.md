@@ -91,11 +91,11 @@ chmod 600 ~/.config/love/bot.env
 | When | What happens |
 |---|---|
 | After each edit | The file gets formatted |
-| Before each commit | Types, lint and the tests for what changed run, gitleaks looks for secrets, code can't go straight to main, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line |
+| Before each commit | Types, lint and the tests for what changed run, gitleaks looks for secrets, code can't go straight to main, a spec must have its sections and a Verify command per slice, and an existing C# test can't be removed, skipped or changed without a `Test-change:` line |
 | At the end of each turn | The same check runs on what wasn't committed |
 | Before a merge | The merge waits for CI to pass |
 
-A failed check stops the commit and Claude fixes the cause. The checks live in your project's `scripts/gate.sh`, and CI runs it with `--all`.
+A failed check stops the commit and Claude fixes the cause. The commit checks are git hooks in your project's `.githooks/`, so they also run from a terminal or another agent, and `--no-verify` is refused. The checks themselves live in `scripts/gate.sh`, and CI runs it with `--all`.
 
 ## What it adds to your project
 
@@ -106,6 +106,7 @@ A failed check stops the commit and Claude fixes the cause. The checks live in y
 | `docs/specs/` | Specs in progress. `/wrap` folds each into `PROJECT.md` |
 | `REVIEW.md` | What `/code-review` checks beyond bugs |
 | `scripts/gate.sh` and `scripts/format.sh` | The checks and the formatters |
+| `.githooks/` | The commit checks, turned on per clone with `git config core.hooksPath .githooks` |
 | `.claude/` | Permissions, plugin setup and rules for tests and UI |
 | `.github/workflows/ci.yml` | CI |
 | `.love/bot/` | The bot container, if you use bots |

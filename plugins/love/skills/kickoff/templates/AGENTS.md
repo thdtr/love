@@ -15,7 +15,7 @@
 | Quality check | `scripts/gate.sh --eval` |
 | One test | `<command>` |
 
-The quick gate runs by itself before every commit and at the end of every turn.
+The quick gate runs by itself before every commit, as a git hook in `.githooks/`, and at the end of every turn. Give `git commit` a 5 minute timeout. Never skip the hooks with `--no-verify`.
 
 ## Rules
 

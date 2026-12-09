@@ -11,10 +11,11 @@ Under `LOVE_BOT=1`, never merge and never deploy. Stop once the PR is open.
 
 ## 1. Before shipping
 
-- The current branch isn't the default branch. Commit anything left.
-- On a `feat/` branch, every slice is checked and the spec's Review section names a sha with no code commits after it. Otherwise run step 4 of the `build` skill and come back.
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-state.sh"`. It reports the branch, the spec's slices and review, the full gate, the issue, the risk and the open PR with its checks. Use its lines instead of looking these up again.
+
+- Do what each `next:` line says first. When it points to the `build` skill, run its step 4 and come back.
 - On a `fix/` branch, run the `code-review` skill with `low` and fix the Important findings.
-- Run `scripts/gate.sh --all` unless the spec's Review section says the full gate passed on a sha with no code commits after it, or it already passed on this HEAD in this session.
+- Run `scripts/gate.sh --all` when the `full gate:` line says so, unless it already passed on this HEAD in this session.
 
 ## 2. Fold the spec (feat/ branches)
 
@@ -48,9 +49,9 @@ With a remote
 
    Closes #<n>
    ```
-   Risk is high when the diff touches auth, payments, permissions or a migration, or changes more than 800 lines of code. Leave out empty parts. Add `Closes #<n>` when the spec's Issue line or a commit names an issue, and move that issue's label to `review`.
+   Risk comes from the `risk:` line of `pr-state.sh`, high when the diff touches auth, payments, permissions or a migration, or changes more than 800 lines of code. Check that a high risk is real before writing it. Leave out empty parts. Add `Closes #<n>` with the `issue:` line, and move that issue's label to `review`.
 4. Run `gh pr checks --watch` with `run_in_background` and wait for the notification instead of polling. Right after a push, GitHub may not have registered the checks yet and the command ends with "no checks reported". Run it again, a few times at most. If the repository has no CI at all, say so instead of calling the PR green.
-5. When CI fails, read the log (`gh run view --log-failed`), fix it with the `fix` skill, push and repeat.
+5. When CI fails, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ci-log.sh"`. It prints the lines around each error and the path of the full log, to read only when those lines aren't enough. Fix it with the `fix` skill, push and repeat.
 6. When CI is green, share the PR link and stop. The user decides the merge.
 
 Merge only when the user asks, with `gh pr merge --squash --delete-branch`. The hook blocks it while a check is pending or failing. Then `git switch main`, `git pull` and delete the local branch. The next step is `/clear`, then `/spec` to see the inbox.

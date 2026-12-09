@@ -12,7 +12,7 @@ Feature: $ARGUMENTS
 
 The interview and the approval go through AskUserQuestion. Without that tool, ask the same questions as plain text, at most 4, and stop until they're answered.
 
-With no argument, follow `${CLAUDE_SKILL_DIR}/inbox.md` and stop there.
+With no argument, follow `${CLAUDE_SKILL_DIR}/inbox.md` and stop there. It starts from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/inbox.sh"`.
 
 ## 1. Context
 
@@ -87,7 +87,7 @@ Slice rules.
 
 ## 4. Builder check
 
-Delegate to the `spec-check` subagent with the spec path and wait for its answer. Settle `detail` items yourself in Decisions. `decision` items go to the user in the approval round.
+Run `bash .githooks/lib/spec-lint.sh docs/specs/<slug>.md` and fix the shape problems it lists. The commit hook runs it too. Then delegate to the `spec-check` subagent with the spec path and wait for its answer. Settle `detail` items yourself in Decisions. `decision` items go to the user in the approval round.
 
 ## 5. Approval
 

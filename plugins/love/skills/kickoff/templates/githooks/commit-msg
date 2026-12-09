@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# love: checks the commit message and the tests it changes.
+# Commands of your own go in .githooks/commit-msg.local (executable).
+
+set -uo pipefail
+
+lib="$(dirname "$0")/lib"
+bash "$lib/test-guard.sh" "$1" || exit 1
+if [[ -x "$0.local" ]]; then "$0.local" "$@" || exit 1; fi
+exit 0

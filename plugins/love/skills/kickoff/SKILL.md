@@ -16,19 +16,17 @@ Templates are in `${CLAUDE_SKILL_DIR}/templates/`. Per-stack commands are in `${
 
 ## 1. Check the machine
 
-love runs on Linux only. On any other platform, say so in one line and stop.
-
-Check that `bash` is version 5 or newer and that `git` and `jq` are installed. Check `gh auth status`, `gitleaks version` and, only if the user wants bots, `podman --version`. Each missing tool goes into the step 4 plan with its install command for the distro in `/etc/os-release`.
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh"`. It checks the platform, the tools and the project, and gives each missing item its fix for this distro. On any platform but Linux, say love runs on Linux only and stop. Each `miss` line goes into the step 4 plan. Only if the user wants bots, also check `podman --version`.
 
 ## 2. Project already set up
 
-If `AGENTS.md` exists and `.claude/settings.json` has `LOVE_GATE`, someone is joining or running it again. Don't interview and don't touch committed files. Only check this machine.
+If `AGENTS.md` exists and `.claude/settings.json` has `LOVE_GATE`, someone is joining or running it again. Don't interview and don't touch committed files. Only set up this machine.
 
-- The tools from step 1.
+- Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" --fix`, which also turns on the git hooks in this clone. Give the fix for each `miss` line. For `bot.env`, give the steps from the Bots section of `reference/autonomy.md`.
 - The plugin is installed. If not, give `claude plugin install love@love --scope project`.
-- If `.love/bot/` exists, whether `~/.config/love/bot.env` exists with mode 600. If not, give the steps from the Bots section of `reference/autonomy.md`.
+- No `.githooks/` means the project was set up by an older love, and nothing checks its commits. Offer, with AskUserQuestion, to add them: copy `templates/githooks/` to `.githooks/`, `chmod +x .githooks/pre-commit .githooks/commit-msg`, `git config core.hooksPath .githooks`, and commit `chore: add love's git hooks`. Specs in progress, on `feat/` branches, must pass the spec check before their next commit, so after adding the hooks run `bash .githooks/lib/spec-lint.sh --branches` and report what it lists. Branches in progress get the hooks with `git merge main` before their next commit. Say so.
 
-Report what you checked and stop. `git status` must stay clean. Redo the setup only if the user asks.
+Report what you checked and stop. Apart from that upgrade, `git status` must stay clean. Redo the setup only if the user asks.
 
 ## 3. Survey and interview
 
@@ -58,6 +56,7 @@ Files under `.claude/` only with Write or Edit.
 - `CLAUDE.md` with `@AGENTS.md`. If it already has content, move the project facts into `AGENTS.md` and keep the import on top.
 - `.claude/settings.json` from the template, merged with the existing one. Add `ask` rules for this stack's production and destructive commands from `stacks.md`.
 - `scripts/gate.sh` and `scripts/format.sh` from the templates, one line per stack, using `stacks.md`. Use `.` as the directory for a single stack at the root. Run both once before saving and fix them until they pass.
+- `.githooks/` from `templates/githooks/`, with `chmod +x .githooks/pre-commit .githooks/commit-msg scripts/gate.sh scripts/format.sh`, then `git config core.hooksPath .githooks`. These hooks are the commit checks, the same from Claude Code, the Antigravity CLI or a terminal. If `core.hooksPath` already pointed somewhere (husky, pre-commit), move those hooks to `.githooks/<hook>.local` and say so in the plan.
 - Package manager safety from `stacks.md`.
 - `.claude/rules/tests.md`, and `.claude/rules/ui.md` when there is UI. Fill the `<...>` and match `paths:` to the real layout.
 - `docs/PROJECT.md` from the template. Under 16 KB. Business rules are only the invariants whose violation costs money, data or trust, each with where it came from. Direction holds the next goals in a few words.
