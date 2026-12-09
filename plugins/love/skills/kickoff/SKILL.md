@@ -24,7 +24,7 @@ If `AGENTS.md` exists and `.claude/settings.json` has `LOVE_GATE`, someone is jo
 
 - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" --fix`, which also turns on the git hooks in this clone. Give the fix for each `miss` line. For `bot.env`, give the steps from the Bots section of `reference/autonomy.md`.
 - The plugin is installed. If not, give `claude plugin install love@love --scope project`.
-- No `.githooks/` means the project was set up by an older love, and nothing checks its commits. Offer, with AskUserQuestion, to add them: copy `templates/githooks/` to `.githooks/`, `chmod +x .githooks/pre-commit .githooks/commit-msg`, `git config core.hooksPath .githooks`, and commit `chore: add love's git hooks`. Specs in progress, on `feat/` branches, must pass the spec check before their next commit, so after adding the hooks run `bash .githooks/lib/spec-lint.sh --branches` and report what it lists.
+- No `.githooks/` means the project was set up by an older love, and nothing checks its commits. Offer, with AskUserQuestion, to add them: copy `templates/githooks/` to `.githooks/`, `chmod +x .githooks/pre-commit .githooks/commit-msg`, `git config core.hooksPath .githooks`, and commit `chore: add love's git hooks`. Specs in progress, on `feat/` branches, must pass the spec check before their next commit, so after adding the hooks run `bash .githooks/lib/spec-lint.sh --branches` and report what it lists. Branches in progress get the hooks with `git merge main` before their next commit. Say so.
 
 Report what you checked and stop. Apart from that upgrade, `git status` must stay clean. Redo the setup only if the user asks.
 

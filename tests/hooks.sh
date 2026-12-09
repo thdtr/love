@@ -399,6 +399,15 @@ chmod -x "$repo/.githooks/commit-msg"
 cc 'git commit -m x'
 if [[ $code == 1 && "$out" == *"chmod +x .githooks/commit-msg"* ]]; then pass "a hook that isn't executable is refused"; else fail "a hook that isn't executable is refused" "code=$code out=$out"; fi
 
+new_project
+git -C "$repo" switch -qc feat/old HEAD~0
+git -C "$repo" -c core.hooksPath=/dev/null rm -rq .githooks
+git -C "$repo" -c core.hooksPath=/dev/null commit -qm "an old branch"
+cc 'git commit -m x'
+if [[ $code == 1 && "$out" == *"git merge main"* ]]; then pass "a branch from before the hooks is told to merge main"; else fail "a branch from before the hooks is told to merge main" "code=$code out=$out"; fi
+cc 'git merge main'
+if [[ $code == 0 ]]; then pass "the merge that brings the hooks is let through"; else fail "the merge that brings the hooks is let through" "code=$code out=$out"; fi
+
 new_repo
 mkdir -p "$repo/scripts" "$repo/.claude"
 touch "$repo/AGENTS.md" "$repo/scripts/gate.sh"

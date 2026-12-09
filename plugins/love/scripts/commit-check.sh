@@ -49,6 +49,19 @@ if [[ -f "$root/.githooks/pre-commit" ]]; then
   exit 0
 fi
 
+# A branch started before the hooks were added to the default branch. The
+# merge that brings them is let through.
+merge_re='(^|[;&|[:space:](])git[[:space:]]([^;&|]*[[:space:]])?merge([[:space:];&|)]|$)'
+[[ "$cmd" =~ $merge_re ]] && exit 0
+default="$(git -C "$root" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null)"
+default="${default#origin/}"
+for ref in ${default:+"$default"} main master; do
+  if git -C "$root" cat-file -e "$ref:.githooks/pre-commit" 2>/dev/null; then
+    echo "Refused. This branch started before love's git hooks were added to $ref, so nothing checks its commits. Run git merge $ref to bring them, then commit again."
+    exit 1
+  fi
+done
+
 # A project set up by love before the checks moved to .githooks/.
 if [[ -f "$root/AGENTS.md" && -f "$root/scripts/gate.sh" ]] &&
   grep -q LOVE_GATE "$root/.claude/settings.json" 2>/dev/null; then
