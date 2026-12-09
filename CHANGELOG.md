@@ -25,7 +25,7 @@ Checks that must hold now live in code instead of in the prompt, and the steps t
 
 - Run `/kickoff` in each project. It offers to add `.githooks/` and turns the hooks on in that clone. Until then, commits in that project are refused with that instruction.
 - Each new clone needs `git config core.hooksPath .githooks` once. `/kickoff` and `doctor.sh --fix` do it, and a commit without it is refused with the command.
-- A spec in progress that doesn't have the full format is blocked at its next commit until it's fixed. `/kickoff` lists what to fix.
+- A spec in progress that doesn't have the full format is blocked at its next commit until it's fixed. `/kickoff` lists what to fix on each `feat/` branch.
 - Git hooks run inside the shell command, so give `git commit` up to 5 minutes. `AGENTS.md` from the template says so. Add the line to your project's `AGENTS.md`.
 
 ## 0.4.0 - 2026-12-07

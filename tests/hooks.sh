@@ -163,6 +163,19 @@ git -C "$repo" add -A
 commit -m "docs: break it"
 if [[ $code != 0 && "$err" == *'no "## Out of scope" section'* && "$err" == *'needs one "- [ ] done" line, it has 2'* ]]; then pass "a missing section and a slice with two boxes block the commit"; else fail "a missing section and a slice with two boxes block the commit" "code=$code err=$err"; fi
 
+git -C "$repo" commit -qm wip --no-verify
+git -C "$repo" switch -qc feat/wishlist
+good_spec >"$repo/docs/specs/wishlist.md"
+git -C "$repo" add -A && git -C "$repo" commit -qm "docs: spec wishlist"
+git -C "$repo" switch -qc feat/bare main
+mkdir -p "$repo/docs/specs"
+printf '# Bare\n\nBranch: feat/bare\n' >"$repo/docs/specs/bare.md"
+git -C "$repo" add -A && git -C "$repo" -c core.hooksPath=/dev/null commit -qm "docs: spec bare"
+git -C "$repo" switch -q main
+err="$(cd "$repo" && bash .githooks/lib/spec-lint.sh --branches 2>&1)"
+code=$?
+if [[ $code == 1 && "$err" == *'feat/bare:docs/specs/bare.md: no "## Problem" section'* && "$err" != *wishlist* ]]; then pass "--branches checks the spec on each feat/ branch"; else fail "--branches checks the spec on each feat/ branch" "code=$code err=$err"; fi
+
 # pre-commit: formatting
 
 new_project

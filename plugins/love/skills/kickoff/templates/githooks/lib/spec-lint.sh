@@ -1,10 +1,32 @@
 #!/usr/bin/env bash
 # spec-lint.sh <docs/specs/<slug>.md>...
+# spec-lint.sh --branches
 # Checks the shape of a spec, so the builder doesn't have to: the sections,
 # the Branch line, done criteria, and a box and a Verify command per slice.
 # Prints one line per problem and exits 1 when there is any.
+# --branches checks the spec on each local feat/<slug> branch instead, since
+# specs in progress live there.
 
 set -uo pipefail
+
+if [[ "${1:-}" == --branches ]]; then
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+  cd "$root" || exit 0
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  status=0
+  checked=0
+  while read -r branch; do
+    slug="${branch#feat/}"
+    mkdir -p "$tmp/$slug"
+    git show "$branch:docs/specs/$slug.md" >"$tmp/$slug/$slug.md" 2>/dev/null || continue
+    checked=$((checked + 1))
+    out="$(bash "$0" "$tmp/$slug/$slug.md")" || status=1
+    [[ -n "$out" ]] && sed "s|^$tmp/$slug/|$branch:docs/specs/|" <<<"$out" | grep -v '^Fix the spec'
+  done < <(git for-each-ref --format='%(refname:short)' 'refs/heads/feat/*')
+  if ((status)); then echo "Fix each spec's shape on its branch. The format is in the spec skill."; else echo "$checked spec(s) on feat/ branches, no problems."; fi
+  exit "$status"
+fi
 
 status=0
 for spec in "$@"; do
